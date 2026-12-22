@@ -169,3 +169,29 @@ button:focus-visible{outline:2px solid #f4d98e;outline-offset:3px}
 .avatar.portrait-7{background-position:100% 100%}
 .player-label .avatar.portrait{width:46px;height:46px}
 @media(max-width:650px){.avatar.portrait{width:34px;height:34px}.player-label .avatar.portrait{width:38px;height:38px}}
+
+
+/* v1.4 mobile table layout and avatar visibility fixes */
+.avatar.portrait{
+  width:44px;height:44px;min-width:44px;
+  background-image:url("../assets/player-avatars.png?v=14") !important;
+  background-size:400% 200% !important;
+  background-repeat:no-repeat !important;
+  background-color:#18251d;
+  border:2px solid #e0c47c;
+}
+.player-label .avatar.portrait{width:42px;height:42px;min-width:42px}
+@media(max-width:650px){
+  .seat-top{top:19%}
+  .seat-left,.seat-right{top:43%}
+  .seat-left{left:2%}.seat-right{right:2%}
+  .seat{gap:5px}
+  .avatar.portrait{width:38px;height:38px;min-width:38px}
+  .player-label .avatar.portrait{width:40px;height:40px;min-width:40px}
+  .status{bottom:22% !important;top:auto;width:82%;z-index:4;line-height:1.35;padding:5px 8px;border-radius:8px;background:#09251bd9}
+  .seat-bottom{bottom:2% !important;width:96%;gap:5px}
+  .hand{min-height:70px;justify-content:center;max-width:100%;}
+  .hand .card{width:clamp(34px,10vw,42px);height:60px;margin-left:clamp(-16px,-3.7vw,-12px);flex:0 1 auto}
+  .hand .card:first-child{margin-left:0}
+  .game-announcement{top:42%;width:min(84%,290px);z-index:9}
+}
