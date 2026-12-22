@@ -1,1 +1,9 @@
-{"name":"belot-premium","version":"0.5.0","private":true,"type":"module","scripts":{"test":"node js/rules/rules.test.mjs"}}
+{
+  "name": "belot-premium",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node js/rules/rules.test.mjs"
+  }
+}
