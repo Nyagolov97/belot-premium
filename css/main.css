@@ -57,3 +57,37 @@ button:disabled{opacity:.35;cursor:default}.ghost{background:transparent;color:v
 button:focus-visible{outline:2px solid #f4d98e;outline-offset:3px}
 @media(max-width:650px){.home-screen{min-height:calc(100svh - 14px);padding:clamp(22px,7vh,48px) 13px 22px}.home-brand{margin-bottom:clamp(22px,5vh,34px)}.home-menu{gap:10px}.menu-button{min-height:72px;padding:13px 14px;gap:12px}.menu-button strong{font-size:15px}.menu-button small{font-size:10px}.menu-icon{width:35px;height:35px;flex-basis:35px}.home-footer{font-size:7px;gap:8px}.footer-line{width:18px}}
 @media(max-height:650px){.home-screen{justify-content:flex-start;padding-top:18px}.home-brand{margin-bottom:18px}.home-emblem{font-size:40px}.home-divider{margin-top:10px}.home-menu{gap:8px}.menu-button{min-height:62px;padding:10px 13px}.home-footer{margin-top:18px}}
+
+/* Legal card selection: illegal cards cannot receive taps or keyboard focus. */
+.hand .card.unplayable{opacity:.38;filter:grayscale(.55);pointer-events:none;cursor:not-allowed;transform:none!important}
+.hand .card[role="button"]{cursor:pointer}
+.hand .card[role="button"]:active{transform:translateY(-8px)}
+#bidButtons{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+#bidButtons button:disabled{opacity:.28;filter:grayscale(1);border-style:dashed}
+
+
+/* Wooden table edition: layered timber rail, polished grain and inset green baize. */
+.felt{
+  border:18px solid transparent;
+  border-radius:46%;
+  background:
+    radial-gradient(ellipse at 48% 42%,#286747 0%,#174a35 57%,#0d2e22 100%) padding-box,
+    linear-gradient(135deg,#e0b879 0%,#754323 12%,#3b2113 24%,#9a6031 38%,#4a2918 54%,#bd8550 70%,#56301b 86%,#d4a36a 100%) border-box;
+  box-shadow:inset 0 0 0 3px #e2bd7b,inset 0 0 0 7px #482b1a,inset 0 0 55px #06170f,0 20px 55px #000b,0 0 0 5px #24160f,0 0 0 8px #8d5a32;
+}
+.felt:before{content:"";position:absolute;inset:-15px;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(7deg,#ffffff08 0 2px,#00000008 3px 5px);mix-blend-mode:soft-light;z-index:0}
+.felt>*{z-index:1}
+.deck-visual{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);width:48px;height:68px;z-index:1;opacity:.9;pointer-events:none;transition:opacity .3s}
+.deck-card{position:absolute;inset:0;border:2px solid #e8d7a9;border-radius:6px;background:repeating-linear-gradient(45deg,#233b51 0 4px,#d5bd83 5px 6px,#233b51 7px 10px);box-shadow:0 3px 8px #0008}
+.deck-card:first-child{transform:translate(-3px,-3px) rotate(-5deg)}.deck-card:nth-child(2){transform:rotate(3deg)}
+.deck-visual span{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);font:9px Arial;letter-spacing:.16em;color:#ead6a6;white-space:nowrap;text-shadow:0 2px 3px #000}
+.deck-visual.dealing{animation:deckPulse .55s ease-in-out infinite alternate}
+.deal-message{position:absolute;left:50%;top:65%;transform:translateX(-50%);font:11px Arial;letter-spacing:.08em;color:#f3dfb1;text-shadow:0 2px 4px #000;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
+.deal-message.visible{opacity:1}
+.card.deal-enter{animation:cardDeal .48s cubic-bezier(.2,.75,.25,1) both;animation-delay:var(--deal-delay,0ms)}
+.back-hand .back.deal-enter{animation:backDeal .42s cubic-bezier(.2,.75,.25,1) both;animation-delay:var(--deal-delay,0ms)}
+@keyframes cardDeal{from{opacity:0;transform:translateY(42px) scale(.72) rotate(9deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+@keyframes backDeal{from{opacity:0;transform:translateY(-25px) scale(.65) rotate(-12deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+@keyframes deckPulse{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.06)}}
+@media(max-width:650px){.felt{border-width:12px;border-radius:39%;box-shadow:inset 0 0 0 2px #e2bd7b,inset 0 0 0 5px #482b1a,inset 0 0 42px #06170f,0 14px 36px #000b,0 0 0 4px #24160f,0 0 0 6px #8d5a32}.deck-visual{width:34px;height:49px}.deal-message{top:64%;font-size:9px}}
+@media(prefers-reduced-motion:reduce){.card.deal-enter,.back-hand .back.deal-enter,.deck-visual.dealing{animation:none!important}}
