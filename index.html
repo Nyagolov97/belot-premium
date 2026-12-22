@@ -21,20 +21,22 @@
 <header class="topbar"><div class="brand">BELOT<span>PREMIUM</span></div><div id="roundInfo">НОВА ИГРА</div><div class="top-actions"><button id="settingsButton" class="ghost" aria-haspopup="dialog">Настройки</button><button id="mainMenuButton" class="ghost">Меню</button></div></header>
 <main class="table-wrap"><section class="felt">
   <div class="scoreboard"><div><small>ТИ + ПАРТНЬОР</small><strong id="score0">0</strong></div><div class="contract"><small id="phase">РАЗДАВАНЕ</small><strong id="contract">—</strong></div><div><small>ПРОТИВНИЦИ</small><strong id="score1">0</strong></div></div>
-  <div class="seat seat-top"><span class="avatar">♟</span><span>Партньор</span><small id="count2">8 карти</small><div id="hand2" class="back-hand"></div></div>
-  <div class="seat seat-left"><span class="avatar">♟</span><span>Ляв противник</span><small id="count1">8 карти</small><div id="hand1" class="back-hand vertical"></div></div>
-  <div class="seat seat-right"><span class="avatar">♟</span><span>Десен противник</span><small id="count3">8 карти</small><div id="hand3" class="back-hand vertical"></div></div>
+  <div class="seat seat-top"><span class="avatar portrait portrait-2" role="img" aria-label="Аватар на партньора"></span><span>Партньор</span><small id="count2">8 карти</small><div id="hand2" class="back-hand"></div></div>
+  <div class="seat seat-left"><span class="avatar portrait portrait-4" role="img" aria-label="Аватар на левия противник"></span><span>Ляв противник</span><small id="count1">8 карти</small><div id="hand1" class="back-hand vertical"></div></div>
+  <div class="seat seat-right"><span class="avatar portrait portrait-7" role="img" aria-label="Аватар на десния противник"></span><span>Десен противник</span><small id="count3">8 карти</small><div id="hand3" class="back-hand vertical"></div></div>
   <div id="deckVisual" class="deck-visual" aria-hidden="true"><div class="deck-card"></div><div class="deck-card"></div><span>ТЕСТЕ</span></div>
   <div id="dealMessage" class="deal-message" aria-live="polite"></div>
   <div id="gameAnnouncement" class="game-announcement" aria-live="polite" aria-atomic="true"><span class="announcement-kicker">BELOT PREMIUM</span><strong id="announcementTitle"></strong><small id="announcementDetail"></small></div>
   <div id="trick" class="trick"><div class="play p0" id="play0"></div><div class="play p1" id="play1"></div><div class="play p2" id="play2"></div><div class="play p3" id="play3"></div></div>
   <div id="status" class="status">Натисни „Нова игра“, за да започнем.</div>
-  <div class="seat-bottom"><div class="player-label"><span class="avatar you">●</span><b>Ти</b><small id="count0">8 карти</small></div><div id="hand0" class="hand"></div></div>
+  <div class="seat-bottom"><div class="player-label"><span class="avatar you portrait portrait-0" role="img" aria-label="Твоят аватар"></span><b>Ти</b><small id="count0">8 карти</small></div><div id="hand0" class="hand"></div></div>
 </section></main>
 <footer class="controls">
   <div id="bidding" class="action-panel hidden"><span>Избери договор:</span><div id="bidButtons"></div></div>
   <div id="turnActions" class="action-panel hidden"></div>
-  <section id="biddingLog" class="bidding-log hidden" aria-live="polite"><strong>История на действията</strong><ol id="biddingEntries"></ol></section>
+  <section id="declarationPanel" class="declaration-panel hidden"><strong>Избери какво да обявиш</strong><div id="declarationButtons"></div></section>
+  <section id="tableHistory" class="table-history" aria-live="polite"><strong>ХОД НА ИГРАТА</strong><ol id="tableHistoryEntries"></ol></section>
+  <section id="biddingLog" class="bidding-log hidden" aria-live="polite"><strong>Наддаване</strong><ol id="biddingEntries"></ol></section>
   <div class="hint" id="hint">Твоята ръка ще се появи тук.</div>
 </footer>
 </div>
