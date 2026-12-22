@@ -142,24 +142,30 @@ button:focus-visible{outline:2px solid #f4d98e;outline-offset:3px}
 @media(max-width:650px){.game-announcement{top:39%;width:min(82%,280px);padding:10px 12px}.game-announcement small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.game-announcement,.active-seat .avatar{transition:none;animation:none!important}}
 
-/* v1.2: readable action timeline and unobstructed trick area */
-.status{top:66%;bottom:auto;width:min(76%,360px);padding:7px 12px;border:1px solid #d6b56d55;border-radius:18px;background:#071b15d9;z-index:4;font:12px Arial,sans-serif;line-height:1.35;}
-.trick{z-index:3;filter:drop-shadow(0 7px 10px #0007)}
-.play{z-index:3;filter:drop-shadow(0 4px 5px #0008)}
-.play .card{width:62px;height:88px;font-size:21px}
-.play .card .suit{font-size:27px}
-.play .card .corner{font-size:11px}
-.game-announcement{top:34%;width:min(84%,390px);z-index:7;min-height:76px}
-.game-announcement strong{font-size:clamp(18px,4vw,25px)}
-.bidding-log{position:relative;z-index:9;max-height:132px}
-.bidding-log li b.announcement{color:#f3d27f}
-.bidding-log li b.cardplay{color:#c9e5d0}
-.bidding-log li b.contra,.bidding-log li b.recontra{color:#ffb5a8}
-@media(max-width:650px){
- .status{top:66%;bottom:auto;width:78%;font-size:10px;padding:6px 8px}
- .trick{top:49%;transform:translate(-50%,-50%) scale(.78)}
- .play{width:58px;height:82px}
- .play .card{width:58px;height:82px}
- .game-announcement{top:34%;width:min(86%,300px);padding:9px 10px}
- .bidding-log{max-height:112px}
-}
+/* v1.2: persistent, readable action history and declaration chooser */
+.table-history{position:relative;z-index:6;width:min(100%,560px);max-height:86px;overflow:auto;margin:0 auto 8px;padding:8px 11px;border:1px solid #d7bd7a88;border-radius:11px;background:linear-gradient(145deg,#10271fee,#173c30ee);box-shadow:0 5px 18px #0006;color:#f4e8cb;pointer-events:auto}
+.table-history>strong{display:block;text-align:center;font:700 9px Arial,sans-serif;letter-spacing:.16em;color:#d9bd78;margin-bottom:4px}
+.table-history ol{list-style:none;padding:0;margin:0;display:grid;gap:3px}
+.table-history li{font:11px/1.25 Arial,sans-serif;color:#f8f1df;text-align:center;overflow-wrap:anywhere}
+.table-history li[data-kind="declaration"],.table-history li[data-kind="belote"]{color:#f4d17e;font-weight:700}
+.table-history li[data-kind="trick"]{color:#c8edbb}
+.declaration-panel{width:100%;padding:10px 12px;margin:7px auto;border:1px solid #c9a65d;border-radius:12px;background:linear-gradient(145deg,#24180f,#49301b);color:#f6e8c9;box-shadow:0 8px 22px #0005}
+.declaration-panel>strong{display:block;text-align:center;margin-bottom:8px;font:700 13px Georgia,serif;color:#f3d58e}
+#declarationButtons{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#declarationButtons button{font-size:12px;padding:8px 10px;min-height:36px}
+#play0 .card,#play1 .card,#play2 .card,#play3 .card{animation:trickCardLand .28s cubic-bezier(.2,.8,.2,1) both;box-shadow:0 5px 13px #0008,0 0 0 1px #fff7}
+@keyframes trickCardLand{from{opacity:0;transform:translateY(-12px) scale(.88) rotate(-5deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+.game-announcement[data-kind="declaration"],.game-announcement[data-kind="belote"]{border-color:#f2d17d;box-shadow:0 0 0 2px #e3bd5b33,0 12px 34px #000b,inset 0 1px #fff2}
+@media(max-width:650px){.table-history{width:94%;max-height:76px;padding:6px 8px}.table-history li{font-size:10px}.declaration-panel{padding:8px}.declaration-panel>strong{font-size:12px}}
+
+@media(max-width:650px){.status{top:auto;bottom:14%;width:86%;font-size:10px;}}
+
+
+/* RPG avatar atlas: four selected portraits, cropped from the 4x2 source atlas. */
+.avatar.portrait{display:block;flex:0 0 auto;width:42px;height:42px;border:2px solid #d6b66e;border-radius:50%;background-image:url("../assets/player-avatars.png");background-size:400% 200%;background-repeat:no-repeat;background-color:#18251d;box-shadow:0 3px 9px #0009,inset 0 0 0 1px #fff4;overflow:hidden}
+.avatar.portrait-0{background-position:0% 0%}
+.avatar.portrait-2{background-position:66.6667% 0%}
+.avatar.portrait-4{background-position:0% 100%}
+.avatar.portrait-7{background-position:100% 100%}
+.player-label .avatar.portrait{width:46px;height:46px}
+@media(max-width:650px){.avatar.portrait{width:34px;height:34px}.player-label .avatar.portrait{width:38px;height:38px}}
