@@ -1,3 +1,22 @@
+import { createDeck, shuffle, dealInitial, dealSecondBatch, dealRemaining, assertUniqueCards } from "../core/deck.js";
+const canonicalDeck=createDeck();
+assert.equal(canonicalDeck.length,32,"A Belot deck must contain 32 cards.");
+assert.equal(new Set(canonicalDeck.map(c=>c.id)).size,32,"Every card identity must be unique.");
+for(let trial=0;trial<100;trial++){
+  const dealer=trial%4;
+  const initial=dealInitial(dealer);
+  assert.deepEqual(initial.hands.map(h=>h.length),[3,3,3,3],"First batch must give three cards to each player.");
+  assert.equal(initial.deck.length,20,"Twenty cards must remain after the first batch.");
+  assertUniqueCards([...initial.hands.flat(),...initial.deck],32);
+  const second=dealSecondBatch(initial.hands,initial.deck,dealer);
+  assert.deepEqual(second.hands.map(h=>h.length),[5,5,5,5],"Second batch must bring each player to five cards before bidding.");
+  assert.equal(second.deck.length,12,"Twelve cards must remain for the post-bidding deal.");
+  assertUniqueCards([...second.hands.flat(),...second.deck],32);
+  const complete=dealRemaining(second.hands,second.deck,dealer);
+  assert.deepEqual(complete.map(h=>h.length),[8,8,8,8],"Every player must finish with eight cards.");
+  assertUniqueCards(complete.flat(),32);
+}
+assert.equal(new Set(shuffle(canonicalDeck).map(c=>c.id)).size,32,"Shuffling must preserve all unique cards.");
 import assert from 'node:assert/strict';
 import { CONTRACTS, legalCards, trickWinnerIndex, cardPoints, detectAnnouncements, resolveAnnouncements, hasBelote, scoreDeal } from './rules.js';
 const c=id=>CONTRACTS.find(x=>x.id===id);
