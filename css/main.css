@@ -141,3 +141,25 @@ button:focus-visible{outline:2px solid #f4d98e;outline-offset:3px}
 @keyframes seatGlow{from{filter:brightness(1);box-shadow:0 0 0 3px #e7c87922,0 0 8px #f3d58b55}to{filter:brightness(1.2);box-shadow:0 0 0 5px #e7c87933,0 0 18px #f3d58bcc}}
 @media(max-width:650px){.game-announcement{top:39%;width:min(82%,280px);padding:10px 12px}.game-announcement small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.game-announcement,.active-seat .avatar{transition:none;animation:none!important}}
+
+/* v1.2: readable action timeline and unobstructed trick area */
+.status{top:66%;bottom:auto;width:min(76%,360px);padding:7px 12px;border:1px solid #d6b56d55;border-radius:18px;background:#071b15d9;z-index:4;font:12px Arial,sans-serif;line-height:1.35;}
+.trick{z-index:3;filter:drop-shadow(0 7px 10px #0007)}
+.play{z-index:3;filter:drop-shadow(0 4px 5px #0008)}
+.play .card{width:62px;height:88px;font-size:21px}
+.play .card .suit{font-size:27px}
+.play .card .corner{font-size:11px}
+.game-announcement{top:34%;width:min(84%,390px);z-index:7;min-height:76px}
+.game-announcement strong{font-size:clamp(18px,4vw,25px)}
+.bidding-log{position:relative;z-index:9;max-height:132px}
+.bidding-log li b.announcement{color:#f3d27f}
+.bidding-log li b.cardplay{color:#c9e5d0}
+.bidding-log li b.contra,.bidding-log li b.recontra{color:#ffb5a8}
+@media(max-width:650px){
+ .status{top:66%;bottom:auto;width:78%;font-size:10px;padding:6px 8px}
+ .trick{top:49%;transform:translate(-50%,-50%) scale(.78)}
+ .play{width:58px;height:82px}
+ .play .card{width:58px;height:82px}
+ .game-announcement{top:34%;width:min(86%,300px);padding:9px 10px}
+ .bidding-log{max-height:112px}
+}
