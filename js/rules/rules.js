@@ -77,49 +77,85 @@ export function trickPoints(trick, contract) {
 export function detectAnnouncements(hand) {
   const sequences = [];
   for (const suit of SUITS) {
-    const ranks = hand.filter(c => c.suit === suit).map(c => ANNOUNCE_RANKS.indexOf(c.rank)).sort((a,b) => a-b);
+    const cards = hand.filter(c => c.suit === suit).sort((a,b) => ANNOUNCE_RANKS.indexOf(a.rank)-ANNOUNCE_RANKS.indexOf(b.rank));
     let run = [];
-    for (const rank of ranks) {
-      if (run.length && rank === run[run.length - 1] + 1) run.push(rank);
-      else { if (run.length >= 3) sequences.push(makeSequence(suit, run)); run = [rank]; }
+    for (const card of cards) {
+      const rank = ANNOUNCE_RANKS.indexOf(card.rank);
+      const previous = run.length ? ANNOUNCE_RANKS.indexOf(run[run.length-1].rank) : -2;
+      if (run.length && rank === previous + 1) run.push(card);
+      else { if (run.length >= 3) sequences.push(makeSequence(suit, run)); run = [card]; }
     }
     if (run.length >= 3) sequences.push(makeSequence(suit, run));
   }
   const counts = new Map();
-  for (const c of hand) counts.set(c.rank, (counts.get(c.rank) || 0) + 1);
-  const quads = [...counts.entries()].filter(([,n]) => n === 4).map(([rank]) => ({ type:"quad", rank, points: ({J:200,"9":150,"10":100,Q:100,K:100,A:100})[rank] || 0 }));
+  for (const c of hand) counts.set(c.rank, [...(counts.get(c.rank)||[]), c]);
+  const quadPoints = { J:200, "9":150, "10":100, Q:100, K:100, A:100 };
+  const quads = [...counts.entries()]
+    .filter(([rank,cards]) => cards.length === 4 && quadPoints[rank])
+    .map(([rank,cards]) => ({type:"quad", rank, cards:cards.map(c=>c.id), points:quadPoints[rank]}));
   return [...sequences, ...quads];
 }
-function makeSequence(suit, run) {
-  const length = run.length;
-  return { type:"sequence", suit, length, start:run[0], end:run[run.length-1], points:length>=5?100:length===4?50:20 };
+function makeSequence(suit, cards) {
+  const length = cards.length;
+  const start = ANNOUNCE_RANKS.indexOf(cards[0].rank);
+  const end = ANNOUNCE_RANKS.indexOf(cards[cards.length-1].rank);
+  return { type:"sequence", suit, length, start, end, cards:cards.map(c=>c.id), points:length>=5?100:length===4?50:20 };
 }
 
-export function resolveAnnouncements(teamAnnouncements) {
+function announcementStrength(a) {
+  if (a.type === "quad") return a.points;
+  return a.length * 100 + a.end;
+}
+
+export function resolveAnnouncements(teamAnnouncements, contract = null) {
   const winners = [[], []];
-  for (let team = 0; team < 2; team++) {
-    const all = teamAnnouncements[team] || [];
-    const seq = all.filter(a => a.type === "sequence").sort((a,b) => b.length-a.length || b.start-a.start);
-    const quad = all.filter(a => a.type === "quad").sort((a,b) => b.points-a.points);
+  const chosen = (teamAnnouncements || [[],[]]).map(list => {
+    const announcements = [...(list || [])];
+    // A card cannot score both a sequence and a four-of-a-kind. Keep the
+    // stronger declaration when the detected combinations overlap.
+    const used = new Set();
+    const accepted = [];
+    const ordered = announcements.sort((a,b)=>b.points-a.points || (a.type==="quad"?-1:1));
+    for (const declaration of ordered) {
+      const ids=declaration.cards||[];
+      if(ids.some(id=>used.has(id)))continue;
+      accepted.push(declaration);
+      for(const id of ids)used.add(id);
+    }
+    return accepted;
+  });
+  for (let team=0; team<2; team++) {
+    const seq = chosen[team].filter(a=>a.type === "sequence").sort((a,b)=>announcementStrength(b)-announcementStrength(a));
+    const quad = chosen[team].filter(a=>a.type === "quad").sort((a,b)=>announcementStrength(b)-announcementStrength(a));
     if (seq.length) winners[team].push(seq[0]);
     if (quad.length) winners[team].push(quad[0]);
   }
-  const sequenceA = winners[0].find(a=>a.type==="sequence");
-  const sequenceB = winners[1].find(a=>a.type==="sequence");
+  const bestSeq = winners.map(list=>list.find(a=>a.type === "sequence")||null);
   let sequenceWinner = null;
-  if (sequenceA && !sequenceB) sequenceWinner=0;
-  else if (!sequenceA && sequenceB) sequenceWinner=1;
-  else if (sequenceA && sequenceB) {
-    if (sequenceA.length !== sequenceB.length) sequenceWinner=sequenceA.length>sequenceB.length?0:1;
-    else if (sequenceA.start !== sequenceB.start) sequenceWinner=sequenceA.start>sequenceB.start?0:1;
+  if (bestSeq[0] && !bestSeq[1]) sequenceWinner=0;
+  else if (!bestSeq[0] && bestSeq[1]) sequenceWinner=1;
+  else if (bestSeq[0] && bestSeq[1]) {
+    const a=bestSeq[0], b=bestSeq[1];
+    if (a.length !== b.length) sequenceWinner=a.length>b.length?0:1;
+    else if (a.end !== b.end) sequenceWinner=a.end>b.end?0:1;
+    else if (contract?.mode === "trump" && a.suit !== b.suit) sequenceWinner=a.suit===contract.suit?0:b.suit===contract.suit?1:null;
   }
-  const quadA=winners[0].find(a=>a.type==="quad"), quadB=winners[1].find(a=>a.type==="quad");
-  let quadWinner=null;
-  if(quadA&&!quadB)quadWinner=0; else if(!quadA&&quadB)quadWinner=1;
-  else if(quadA&&quadB&&quadA.points!==quadB.points)quadWinner=quadA.points>quadB.points?0:1;
+  const bestQuad = winners.map(list=>list.find(a=>a.type === "quad")||null);
+  let quadWinner = null;
+  if (bestQuad[0] && !bestQuad[1]) quadWinner=0;
+  else if (!bestQuad[0] && bestQuad[1]) quadWinner=1;
+  else if (bestQuad[0] && bestQuad[1]) {
+    const a=bestQuad[0], b=bestQuad[1];
+    if (a.points !== b.points) quadWinner=a.points>b.points?0:1;
+    else if (contract) {
+      const aPower=rankPower({rank:a.rank,suit:contract.mode==="trump"?contract.suit:SUITS[0]},contract);
+      const bPower=rankPower({rank:b.rank,suit:contract.mode==="trump"?contract.suit:SUITS[0]},contract);
+      if(aPower!==bPower)quadWinner=aPower>bPower?0:1;
+    }
+  }
   const points=[0,0];
-  if(sequenceWinner!==null)points[sequenceWinner]+=winners[sequenceWinner].find(a=>a.type==="sequence").points;
-  if(quadWinner!==null)points[quadWinner]+=winners[quadWinner].find(a=>a.type==="quad").points;
+  if (sequenceWinner!==null) points[sequenceWinner]+=bestSeq[sequenceWinner].points;
+  if (quadWinner!==null) points[quadWinner]+=bestQuad[quadWinner].points;
   return {points, sequenceWinner, quadWinner, winners};
 }
 
@@ -145,15 +181,15 @@ export function scoreDeal({ tricks, contract, declaringTeam, multiplier=1, annou
   if(contract.mode==="no") { raw[0]=(raw[0]- (capot&&tricks[0].winner%2===0?90:0))*2+(capot&&tricks[0].winner%2===0?90:0); raw[1]=(raw[1]-(capot&&tricks[0].winner%2===1?90:0))*2+(capot&&tricks[0].winner%2===1?90:0); }
   const winner=raw[0]===raw[1]?null:raw[0]>raw[1]?0:1;
   if(multiplier>1){
-    if(winner===null)return {raw,points:[0,0],carryToNextWinner:Math.round((raw[0]+raw[1])*multiplier/10),winner:null,capot};
-    return {raw,points:[winner===0?Math.round((raw[0]+raw[1])*multiplier/10):0,winner===1?Math.round((raw[0]+raw[1])*multiplier/10):0],carryToNextWinner:0,winner,capot};
+    if(winner===null)return {raw,points:[0,0],carryToNextWinner:Math.round((raw[0]+raw[1])*multiplier/10), pending:Math.round((raw[0]+raw[1])*multiplier/10),winner:null,capot};
+    return {raw,points:[winner===0?Math.round((raw[0]+raw[1])*multiplier/10):0,winner===1?Math.round((raw[0]+raw[1])*multiplier/10):0],carryToNextWinner:0,pending:0,winner,capot};
   }
   if(winner===null){
-    return {raw,points:[roundToTens(raw[0],contract,0,raw),roundToTens(raw[1],contract,1,raw)],carryToNextWinner:roundToTens(raw[declaringTeam],contract,declaringTeam,raw),winner:null,capot};
+    return {raw,points:[roundToTens(raw[0],contract,0,raw),roundToTens(raw[1],contract,1,raw)],carryToNextWinner:roundToTens(raw[declaringTeam],contract,declaringTeam,raw),pending:roundToTens(raw[declaringTeam],contract,declaringTeam,raw),winner:null,capot};
   }
   if(winner===declaringTeam){
-    return {raw,points:[roundToTens(raw[0],contract,0,raw),roundToTens(raw[1],contract,1,raw)],carryToNextWinner:0,winner,capot};
+    return {raw,points:[roundToTens(raw[0],contract,0,raw),roundToTens(raw[1],contract,1,raw)],carryToNextWinner:0,pending:0,winner,capot};
   }
   const total=raw[0]+raw[1];
-  return {raw,points:[winner===0?Math.round(total/10):0,winner===1?Math.round(total/10):0],carryToNextWinner:0,winner,capot};
+  return {raw,points:[winner===0?Math.round(total/10):0,winner===1?Math.round(total/10):0],carryToNextWinner:0,pending:0,winner,capot};
 }
