@@ -1,0 +1,9 @@
+{
+  "name": "BELOT Premium",
+  "short_name": "BELOT",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#10251e",
+  "theme_color": "#10251e",
+  "icons": []
+}
