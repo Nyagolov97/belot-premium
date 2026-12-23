@@ -53,6 +53,7 @@ function start(){
 function cutDeck(){if(!state||state.phase!=="cutting")return;$("cutControl")?.classList.add("hidden");playActionSound("cut");const deck=$("deckVisual");deck?.classList.add("cutting");setTimeout(()=>{if(!state||state.phase!=="cutting")return;deck?.classList.remove("cutting");state.phase="bidding";render();animateDeal();if(state.bidder!==0)setTimeout(botBid,1200);},650);}
 let speechQueue=[],speechBusy=false;
 function speakCall(text){if(!settings.sound||!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return;speechQueue.push(String(text).replace(/[♣♦♥♠]/g,"").trim());if(speechBusy)return;const speakNext=()=>{const next=speechQueue.shift();if(!next){speechBusy=false;return;}speechBusy=true;try{const utterance=new SpeechSynthesisUtterance(next);utterance.lang="bg-BG";utterance.rate=.92;utterance.pitch=1;const bg=window.speechSynthesis.getVoices().find(v=>/^bg(-|_)/i.test(v.lang));if(bg)utterance.voice=bg;utterance.onend=utterance.onerror=()=>{speechBusy=false;speakNext();};window.speechSynthesis.speak(utterance);}catch{speechBusy=false;speakNext();}};speakNext();}
+function clearSpeechQueue(){speechQueue=[];speechBusy=false;if("speechSynthesis" in window)window.speechSynthesis.cancel();}
 function playActionSound(kind){if(!settings.sound)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=playActionSound.ctx||(playActionSound.ctx=new AC());if(ctx.state==="suspended")ctx.resume();const osc=ctx.createOscillator(),gain=ctx.createGain();const now=ctx.currentTime;osc.type=kind==="cut"?"triangle":"sine";osc.frequency.setValueAtTime(kind==="cut"?190:kind==="card"?440:kind==="collect"?300:620,now);osc.frequency.exponentialRampToValueAtTime(kind==="cut"?90:kind==="card"?260:kind==="collect"?520:820,now+.11);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.055,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+.14);osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+.15);}catch{}}
 function playDealSound(delay=0){
   if(!settings.sound)return;
@@ -99,7 +100,7 @@ function animateAdditionalDeal(){
   setTimeout(()=>deck?.classList.remove("dealing"),800);
 }
 function playerName(player){return ["Ти","Ляв противник","Партньор","Десен противник"][player];}
-function recordBid(player,contract){const label=contract?.label||"Пас";state.biddingHistory??=[];state.biddingHistory.push({player,contract:label,at:Date.now()});renderBiddingLog();speakCall(label);}
+function recordBid(player,contract){const label=contract?.label||"Пас";if(contract)clearSpeechQueue();state.biddingHistory??=[];state.biddingHistory.push({player,contract:label,at:Date.now()});renderBiddingLog();speakCall(label);}
 function bid(contract){if(state.phase!=="bidding"||state.bidder!==0)return;if(contract){if(state.contract&&contract.order<=state.contract.order)return;state.contract=contract;state.contractCaller=0;state.declaringTeam=0;state.passes=0;}else state.passes++;recordBid(0,contract);advanceBid();}
 function advanceBid(){
   if(state.passes>=3){
@@ -111,6 +112,7 @@ function advanceBid(){
 function botBid(){
   if(state.phase!=="bidding")return;
   const player=state.bidder;
+  if(state.contract&&player%2!==state.declaringTeam&&Math.random()<.12){startContra(player);return;}
   const pick=chooseBid(state.hands[player],CONTRACTS,state.contract);
   if(pick){state.contract=pick;state.contractCaller=player;state.declaringTeam=player%2;state.passes=0;}else state.passes++;
   recordBid(player,pick);advanceBid();
@@ -120,28 +122,37 @@ function nextPlayerInTeam(after,team){
   return after;
 }
 function beginCounter(){
-  state.phase="counter";state.counterStage="contra";state.counterResponses=0;
+  clearSpeechQueue();state.phase="counter";state.counterStage="contra";state.counterResponses=0;
   state.counterTurn=nextPlayerInTeam(state.contractCaller,1-state.declaringTeam);
   render();
   if(state.counterTurn!==0)setTimeout(botCounter,1500);
 }
+function startContra(player){
+  if(!state.contract||!Number.isInteger(state.declaringTeam)||player%2===state.declaringTeam)return false;
+  clearSpeechQueue();state.phase="counter";state.counterStage="recontra";state.multiplier=2;state.counterResponses=0;
+  state.counterTurn=nextPlayerInTeam(player,state.declaringTeam);
+  showCallout("Контра","counter",player);render();
+  if(state.counterTurn!==0)setTimeout(botCounter,1500);
+  return true;
+}
 function counterBid(action){
+  if(state.phase==="bidding"&&state.bidder===0&&action==="contra"){startContra(0);return;}
   if(state.phase!=="counter"||state.counterTurn!==0)return;
   resolveCounterAction(action,0);
 }
 function resolveCounterAction(action,player){
   if(state.counterStage==="contra"){
     if(action==="contra"){
-      speakCall("Контра");state.multiplier=2;state.counterStage="recontra";state.counterResponses=0;
+      state.multiplier=2;state.counterStage="recontra";state.counterResponses=0;
       state.counterTurn=nextPlayerInTeam(player,state.declaringTeam);
-      render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;
+      showCallout("Контра","counter",player);render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;
     }
     // Counter-stage passes are automatic responses, not fresh auction announcements.
     state.counterResponses=(state.counterResponses||0)+1;
     if(state.counterResponses<2){state.counterTurn=nextPlayerInTeam(player,1-state.declaringTeam);render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;}
     startPlayAfterAuction();return;
   }
-  if(state.counterStage==="recontra"&&action==="recontra"){state.multiplier=4;speakCall("Реконтра");}
+  if(state.counterStage==="recontra"&&action==="recontra"){state.multiplier=4;showCallout("Реконтра","counter",player);}
   // A pass during recontra is intentionally silent; avoid the extra spoken "Пас".
   startPlayAfterAuction();
 }
@@ -293,21 +304,23 @@ function render(){if(!state)return;state.hands[0]=sortHand(state.hands[0],state.
 syncTrickNodes();
 $("cutControl")?.classList.toggle("hidden",state.phase!=="cutting"||state.cutter!==0);$("bidding").classList.toggle("hidden",!((state.phase==="bidding"&&state.bidder===0)||(state.phase==="counter"&&state.counterTurn===0)));$("turnActions").classList.toggle("hidden",state.phase!=="play"||state.turn!==0);
 const box=$("bidButtons");box.innerHTML="";
+const myAuctionTurn=(state.phase==="bidding"&&state.bidder===0)||(state.phase==="counter"&&state.counterTurn===0);
 if(state.phase==="cutting"){ $("status").textContent=state.cutter===0?"Ти цепиш картите.":`${playerName(state.cutter)} цепи картите…`; }
-else if(state.phase==="bidding"&&state.bidder===0){
-  $("status").textContent="Твой ред за наддаване.";
-  CONTRACTS.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.disabled=!!state.contract&&c.order<=state.contract.order;b.title=b.disabled?"Трябва да избереш по-висок договор.":"Избери този договор.";b.onclick=()=>bid(c);box.append(b);});
-  const pass=document.createElement("button");pass.textContent="Пас";pass.className="bid-pass";pass.onclick=()=>bid(null);box.append(pass);
-}else if(state.phase==="counter"&&state.counterTurn===0){
-  $("status").textContent=state.counterStage==="contra"?"Имаш възможност за контра.":"Имаш възможност за реконтра.";
-  // Keep the same five-row auction layout: contract choices, contra/recontra, then pass.
-  CONTRACTS.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.disabled=true;b.setAttribute("aria-disabled","true");box.append(b);});
-  const contra=document.createElement("button");contra.textContent="Контра";contra.disabled=state.counterStage!=="contra";contra.onclick=()=>counterBid("contra");box.append(contra);
-  const recontra=document.createElement("button");recontra.textContent="Реконтра";recontra.disabled=state.counterStage!=="recontra";recontra.onclick=()=>counterBid("recontra");box.append(recontra);
-  const no=document.createElement("button");no.textContent="Пас";no.className="bid-pass";no.onclick=()=>counterBid("pass");box.append(no);
+else if(myAuctionTurn){
+  const inAuction=state.phase==="bidding";
+  $("status").textContent=inAuction?"Твой ред за наддаване.":state.counterStage==="contra"?"Имаш възможност за контра.":"Имаш възможност за реконтра.";
+  CONTRACTS.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.disabled=!inAuction||!!state.contract&&c.order<=state.contract.order;b.title=b.disabled?"Договорът не е достъпен в този момент.":"Избери този договор.";b.onclick=()=>bid(c);box.append(b);});
+  const contra=document.createElement("button");contra.textContent="Контра";contra.className="bid-secondary";
+  const canContra=(inAuction&&!!state.contract&&0%2!==state.declaringTeam)||(state.phase==="counter"&&state.counterStage==="contra");
+  contra.disabled=!canContra;contra.onclick=()=>counterBid("contra");box.append(contra);
+  const recontra=document.createElement("button");recontra.textContent="Реконтра";recontra.className="bid-secondary";
+  const canRecontra=state.phase==="counter"&&state.counterStage==="recontra"&&0%2===state.declaringTeam;
+  recontra.disabled=!canRecontra;recontra.onclick=()=>counterBid("recontra");box.append(recontra);
+  const pass=document.createElement("button");pass.textContent="Пас";pass.className="bid-pass";pass.onclick=()=>inAuction?bid(null):counterBid("pass");box.append(pass);
 }else if(state.phase==="play"&&state.turn===0){$("status").textContent="Твой ред. Избери карта.";}
 else if(state.phase==="play")$("status").textContent="Компютърът мисли…";
 else if(state.phase==="finished"){$("turnActions").classList.add("hidden");}}
+
 function cardEl(c){const el=document.createElement("div");el.className="card"+(["♥","♦"].includes(c.suit)?" red":"");el.innerHTML=`<span>${c.rank}</span><span class="suit">${c.suit}</span>`;return el;}
 $("cutButton")?.addEventListener("click",cutDeck);
 $("homeNewGame").addEventListener("click",()=>{state=null;start();});
