@@ -93,6 +93,17 @@ test('hand sorting groups suits and puts strongest card at the right of each sui
 });
 
 test('game uses the current cache-busted script and stylesheet version', async ({ page }) => {
-  await expect(page.locator('script[src*="main.js?v=39"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=39"]')).toHaveCount(1);
+  await expect(page.locator('script[src*="main.js?v=40"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=40"]')).toHaveCount(1);
+});
+
+
+test('contract chooser uses translucent compact bubbles and scoreboard names the bidder', async ({ page }) => {
+  await page.locator('#homeNewGame').click();
+  const chooser = page.locator('#bidding');
+  await expect(chooser).toBeVisible();
+  await expect(chooser.locator('> span')).toBeHidden();
+  const style = await page.locator('#bidding').evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(style === 'rgba(0, 0, 0, 0)' || style === 'transparent').toBeTruthy();
+  await expect(page.locator('#contractCaller')).toBeAttached();
 });
