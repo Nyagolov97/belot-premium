@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
- test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
@@ -18,7 +18,7 @@ test('settings open, change, persist and close', async ({ page }) => {
   await page.locator('#homeSettings').click();
   await expect(page.locator('#settingsOverlay')).toBeVisible();
   await page.locator('#settingSound').check();
-  await expect(page.locator('#settingsSaved')).toContainText('запазени');
+  await expect(page.locator('#settingsSaved')).toContainText('автоматично');
   await page.locator('#doneSettings').click();
   await expect(page.locator('#settingsOverlay')).toBeHidden();
   await page.reload();
