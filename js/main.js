@@ -60,7 +60,7 @@ function showGame(){ $('homeScreen').classList.add('hidden');$('gameScreen').cla
 
 const settingControls={
   sound:$('settingSound'), music:$('settingMusic'),
-  useHaveCall:$('settingHave'), noRunFromContra:$('settingNoRunFromContra'),
+  useHaveCall:$('settingHave'), forbidAllTrumpAfterContra:$('settingNoRunFromContra'),
   difficulty:$('settingDifficulty')
 };
 function syncSettingsToUI(){
@@ -108,7 +108,7 @@ function addBidHistory(player,contract,type=null){
 }
 function bid(contract){
   if(state.phase!=="bidding"||state.bidder!==0)return;
-  const runningFromContra=state.multiplier===2 && !settings.noRunFromContra && state.bidder%2===state.declaringTeam;
+  const runningFromContra=state.multiplier===2 && !settings.forbidAllTrumpAfterContra && state.bidder%2===state.declaringTeam;
   if(contract&&((state.multiplier>1&&!runningFromContra)||(state.contract&&contract.order<=state.contract.order)))return;
   playSound(contract?"bid":"card");
   if(contract){state.contract=contract;state.declaringTeam=state.bidder%2;state.multiplier=1;state.passes=0;}
@@ -139,7 +139,7 @@ function botBid(){
   const team=state.bidder%2;
   if(state.contract&&state.multiplier===1&&team!==state.declaringTeam&&Math.random()<.07){state.multiplier=2;addBidHistory(state.bidder,null,"КОНТРА");state.passes=0;advanceBid();return;}
   if(state.contract&&state.multiplier===2&&team===state.declaringTeam&&Math.random()<.06){state.multiplier=4;addBidHistory(state.bidder,null,"РЕКОНТРА");state.passes=3;advanceBid();return;}
-  const canRun=state.multiplier===2&&!settings.noRunFromContra&&team===state.declaringTeam;
+  const canRun=state.multiplier===2&&!settings.forbidAllTrumpAfterContra&&team===state.declaringTeam;
   const available=CONTRACTS.filter(c=>(state.multiplier===1||canRun)&&(!state.contract||c.order>state.contract.order));
   const pick=available.length&&Math.random()<.28?available[Math.floor(Math.random()*available.length)]:null;
   if(pick){state.contract=pick;state.declaringTeam=team;state.multiplier=1;state.passes=0;}else state.passes++;
@@ -308,33 +308,34 @@ function cardEl(c){const el=document.createElement("div");el.className="card"+([
 async function startNewGame(event){
   event?.preventDefault?.();
   const button=$("homeNewGame");
-  if(button.dataset.starting==="1")return;
+  if(button.dataset.starting==="1") return;
   button.dataset.starting="1";
   button.disabled=true;
   try{
-    // Reset only the previous deal; keep match score and dealer rotation deterministic.
-    const previous=loadSavedGame();
-    state=previous&&Array.isArray(previous.scores)
-      ? {scores:previous.scores,pendingCarry:Number(previous.pendingCarry||0),round:Number(previous.round||0),dealer:Number.isInteger(previous.dealer)?previous.dealer:3}
-      : {scores:[0,0],pendingCarry:0,round:0,dealer:3};
-    try{localStorage.removeItem(GAME_STORAGE_KEY);}catch{}
+    // A genuinely new match starts from a clean state; stale saved deal data
+    // must never be used to derive the first dealer or phase.
+    try{ localStorage.removeItem(GAME_STORAGE_KEY); }catch{}
+    state=null;
+    clearTimeout(announcementTimer);
+    pendingHumanPlay=null;
     await start();
+    if(!$('gameScreen').classList.contains('hidden') && state?.phase==='dealing3'){
+      // start() owns the dealing sequence. This guard makes a failed transition
+      // visible instead of leaving the user on a pressed menu button.
+      return;
+    }
   }catch(error){
     console.error("Неуспешно стартиране на нова игра:",error);
     showHome();
-    const message=error?.message||"Неизвестна грешка";
-    window.alert(`Неуспешно стартиране на играта: ${message}`);
+    window.alert(`Неуспешно стартиране на играта: ${error?.message||"Неизвестна грешка"}`);
   }finally{
     button.dataset.starting="0";
     button.disabled=false;
   }
 }
+
 $("homeNewGame").type="button";
 $("homeNewGame").addEventListener("click",startNewGame);
-// Delegated fallback keeps the New Game action available if the button is re-rendered.
-$("homeScreen").addEventListener("click",event=>{
-  if(event.target.closest("#homeNewGame"))startNewGame(event);
-});
 $("continueGame").addEventListener("click",()=>{const saved=loadSavedGame();if(!saved)return;state=saved;showGame();render();if(state.phase==="bidding"&&state.bidder!==0)setTimeout(botBid,2500);else if(state.phase==="play"&&state.turn!==0)setTimeout(botPlay,1800);else if(state.phase==="dealing3"||state.phase==="dealing2")start();else if(state.phase==="dealingFinal"){state.phase="play";render();if(state.turn!==0)setTimeout(botPlay,1800);}});
 $("multiplayerButton").addEventListener("click",()=>alert("Мултиплейър режимът ще бъде добавен в следваща версия."));
 $("mainMenuButton").addEventListener("click",showHome);
