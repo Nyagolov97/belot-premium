@@ -458,3 +458,21 @@ body{position:fixed;inset:0;touch-action:manipulation}
   #bidButtons .bid-pass{width:46%;min-height:36px;font-size:12px;}
   .seat-left .back-hand .back,.seat-right .back-hand .back{width:14px;height:21px;flex-basis:14px;margin-left:-8px;}
 }
+
+
+/* v46: phone-friendly auction panel and larger, easier-to-tap hand cards. */
+@media(max-width:650px){
+  .bidding-center{width:min(62vw,238px);max-width:238px;top:49%;padding:3px 4px;background:rgba(5,27,19,.22);border-radius:15px;backdrop-filter:blur(2px);}
+  #bidButtons{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
+  #bidButtons button,#bidButtons .bid-secondary{min-height:30px;height:30px;padding:4px 3px;font-size:9px;line-height:1.05;border-radius:16px;}
+  #bidButtons .bid-pass{grid-column:1/-1;width:42%;min-height:31px;height:31px;font-size:11px;}
+  .hand{min-height:76px;}
+  .hand .card{width:clamp(40px,11.5vw,49px);height:72px;margin-left:clamp(-20px,-4.8vw,-15px);font-size:17px;border-radius:7px;}
+  .hand .card .suit{font-size:21px;line-height:1.05;}
+  .seat-bottom{bottom:1.5%;}
+}
+@media(max-height:700px) and (max-width:650px){
+  .hand{min-height:70px;}
+  .hand .card{height:66px;}
+  .bidding-center{top:48%;}
+}
