@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10251e"><title>BELOT — Premium Offline</title>
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/main.css?v=36">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/main.css?v=35">
 </head>
 <body>
 <div id="app">
@@ -29,14 +29,13 @@
   <div id="gameAnnouncement" class="game-announcement" aria-live="polite" aria-atomic="true"><span class="announcement-kicker">BELOT PREMIUM</span><strong id="announcementTitle"></strong><small id="announcementDetail"></small></div>
   <div id="trick" class="trick"><div class="play p0" id="play0"></div><div class="play p1" id="play1"></div><div class="play p2" id="play2"></div><div class="play p3" id="play3"></div></div>
   <div id="status" class="status">Натисни „Нова игра“, за да започнем.</div>
+  <div id="bidding" class="action-panel bidding-center hidden"><span>Избери договор:</span><div id="bidButtons"></div></div>
+  <section id="biddingLog" class="bidding-log hidden" aria-live="polite" aria-atomic="true"><strong>НАДДАВАНЕ</strong><div id="biddingEntries"></div></section>
   <div class="seat-bottom"><div class="player-label"><span class="avatar you portrait portrait-0" role="img" aria-label="Твоят аватар"></span><b>Ти</b></div><span id="count0" hidden>8 карти</span><div id="hand0" class="hand"></div></div>
 </section></main>
 <footer class="controls">
-  <div id="bidding" class="action-panel hidden"><span>Избери договор:</span><div id="bidButtons"></div></div>
   <div id="turnActions" class="action-panel hidden"></div>
   <section id="declarationPanel" class="declaration-panel hidden"><strong>Избери какво да обявиш</strong><div id="declarationButtons"></div></section>
-  <section id="tableHistory" class="table-history" aria-live="polite"><strong>ХОД НА ИГРАТА</strong><ol id="tableHistoryEntries"></ol></section>
-  <section id="biddingLog" class="bidding-log hidden" aria-live="polite"><strong>Наддаване</strong><ol id="biddingEntries"></ol></section>
   <div class="hint" id="hint">Твоята ръка ще се появи тук.</div>
 </footer>
 </div>
@@ -58,5 +57,5 @@
     <div class="settings-footer"><span id="settingsSaved" aria-live="polite">Промените се запазват автоматично.</span><button id="doneSettings">Готово</button></div>
   </section>
 </div>
-<script type="module" src="js/main.js?v=36"></script>
+<script type="module" src="js/main.js?v=35"></script>
 </body></html>
