@@ -427,3 +427,14 @@ body{position:fixed;inset:0;touch-action:manipulation}
 .game-announcement{background:rgba(247,239,210,.82);border-color:#e2c77dbb;box-shadow:0 3px 9px #0005;backdrop-filter:blur(5px)}
 .bidding-log{background:rgba(247,239,210,.82);border-color:#e2c77dbb;color:#1d2c22;box-shadow:0 3px 9px #0005;backdrop-filter:blur(5px)}
 @media(max-width:650px){.deck-visual.dealer-0{top:78%}.deck-visual.dealer-1{left:15%;top:49%}.deck-visual.dealer-2{top:17%}.deck-visual.dealer-3{left:85%;top:49%}}
+
+
+/* v44: unified auction/counter panel and smooth trick collection. */
+#bidButtons .bid-pass{grid-column:1/-1;justify-self:center;width:min(46%,145px);}
+#bidButtons button:disabled{opacity:.22;filter:none;}
+#play0 .card.trick-collecting,#play1 .card.trick-collecting,#play2 .card.trick-collecting,#play3 .card.trick-collecting{
+  opacity:0;transform:translate(var(--collect-x,0),var(--collect-y,0)) scale(.22) rotate(8deg);
+  transition:transform .62s cubic-bezier(.35,.02,.75,.35),opacity .62s ease;
+  pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce){#play0 .card.trick-collecting,#play1 .card.trick-collecting,#play2 .card.trick-collecting,#play3 .card.trick-collecting{transition:none;}}
