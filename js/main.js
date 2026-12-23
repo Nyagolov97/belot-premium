@@ -149,11 +149,18 @@ function resolveCounterAction(action,player){
     }
     // Counter-stage passes are automatic responses, not fresh auction announcements.
     state.counterResponses=(state.counterResponses||0)+1;
+    // Both opponents get one chance to contra. A pass advances to the other opponent.
     if(state.counterResponses<2){state.counterTurn=nextPlayerInTeam(player,1-state.declaringTeam);render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;}
     startPlayAfterAuction();return;
   }
-  if(state.counterStage==="recontra"&&action==="recontra"){state.multiplier=4;showCallout("Реконтра","counter",player);}
-  // A pass during recontra is intentionally silent; avoid the extra spoken "Пас".
+  if(state.counterStage==="recontra"){
+    if(action==="recontra"){
+      state.multiplier=4;showCallout("Реконтра","counter",player);startPlayAfterAuction();return;
+    }
+    // Both declarers get a chance to recontra before play starts.
+    state.counterResponses=(state.counterResponses||0)+1;
+    if(state.counterResponses<2){state.counterTurn=nextPlayerInTeam(player,state.declaringTeam);render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;}
+  }
   startPlayAfterAuction();
 }
 function botCounter(){
