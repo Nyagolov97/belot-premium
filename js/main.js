@@ -41,7 +41,11 @@ $('closeSettings').addEventListener('click',closeSettings);
 $('doneSettings').addEventListener('click',closeSettings);
 $('settingsOverlay').addEventListener('click',event=>{if(event.target===$('settingsOverlay'))closeSettings();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('settingsOverlay').classList.contains('hidden'))closeSettings();});
-function start(){showGame();$("dealResultOverlay")?.classList.add("hidden");$("dealResultOverlay").innerHTML="";const dealer=state?(state.dealer+1)%4:0;const first=dealInitial(dealer);const d=dealSecondBatch(first.hands,first.deck,dealer);state={dealer,hands:d.hands,initialHands:d.hands.map(hand=>[...hand]),deck:d.deck,phase:"bidding",bidder:(dealer+1)%4,passes:0,contract:null,contractCaller:null,declaringTeam:null,multiplier:1,counterStage:null,counterTurn:null,trick:[],tricks:[],scores:state?.scores||[0,0],pending:state?.pending||[0,0],turn:(dealer+1)%4,round:(state?.round||0)+1,biddingHistory:[],announcements:[0,0],declaredAnnouncements:[[],[],[],[]],belote:[0,0],belotePlayers:[]};render();animateDeal();if(state.bidder!==0)setTimeout(botBid,1200);}
+function start(){showGame();$("dealResultOverlay")?.classList.add("hidden");$("dealResultOverlay").innerHTML="";const dealer=state?(state.dealer+1)%4:0;const first=dealInitial(dealer);const d=dealSecondBatch(first.hands,first.deck,dealer);state={dealer,cutter:(dealer+1)%4,hands:d.hands,initialHands:d.hands.map(hand=>[...hand]),deck:d.deck,phase:"cutting",bidder:(dealer+1)%4,passes:0,contract:null,contractCaller:null,declaringTeam:null,multiplier:1,counterStage:null,counterTurn:null,trick:[],tricks:[],scores:state?.scores||[0,0],pending:state?.pending||[0,0],turn:(dealer+1)%4,round:(state?.round||0)+1,biddingHistory:[],announcements:[0,0],declaredAnnouncements:[[],[],[],[]],belote:[0,0],belotePlayers:[]};render();if(state.cutter===0){$("cutControl")?.classList.remove("hidden");}else setTimeout(cutDeck,1000);} 
+function cutDeck(){if(!state||state.phase!=="cutting")return;$("cutControl")?.classList.add("hidden");playActionSound("cut");const deck=$("deckVisual");deck?.classList.add("cutting");setTimeout(()=>{if(!state||state.phase!=="cutting")return;deck?.classList.remove("cutting");state.phase="bidding";render();animateDeal();if(state.bidder!==0)setTimeout(botBid,1200);},650);}
+let speechQueue=[],speechBusy=false;
+function speakCall(text){if(!settings.sound||!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return;speechQueue.push(String(text).replace(/[♣♦♥♠]/g,"").trim());if(speechBusy)return;const speakNext=()=>{const next=speechQueue.shift();if(!next){speechBusy=false;return;}speechBusy=true;try{const utterance=new SpeechSynthesisUtterance(next);utterance.lang="bg-BG";utterance.rate=.92;utterance.pitch=1;const bg=window.speechSynthesis.getVoices().find(v=>/^bg(-|_)/i.test(v.lang));if(bg)utterance.voice=bg;utterance.onend=utterance.onerror=()=>{speechBusy=false;speakNext();};window.speechSynthesis.speak(utterance);}catch{speechBusy=false;speakNext();}};speakNext();}
+function playActionSound(kind){if(!settings.sound)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=playActionSound.ctx||(playActionSound.ctx=new AC());if(ctx.state==="suspended")ctx.resume();const osc=ctx.createOscillator(),gain=ctx.createGain();const now=ctx.currentTime;osc.type=kind==="cut"?"triangle":"sine";osc.frequency.setValueAtTime(kind==="cut"?190:kind==="card"?440:620,now);osc.frequency.exponentialRampToValueAtTime(kind==="cut"?90:kind==="card"?260:820,now+.11);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.055,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+.14);osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+.15);}catch{}}
 function playDealSound(delay=0){
   if(!settings.sound)return;
   setTimeout(()=>{
@@ -87,7 +91,7 @@ function animateAdditionalDeal(){
   setTimeout(()=>deck?.classList.remove("dealing"),800);
 }
 function playerName(player){return ["Ти","Ляв противник","Партньор","Десен противник"][player];}
-function recordBid(player,contract){state.biddingHistory??=[];state.biddingHistory.push({player,contract:contract?.label||"Пас",at:Date.now()});renderBiddingLog();}
+function recordBid(player,contract){const label=contract?.label||"Пас";state.biddingHistory??=[];state.biddingHistory.push({player,contract:label,at:Date.now()});renderBiddingLog();speakCall(label);}
 function bid(contract){if(state.phase!=="bidding"||state.bidder!==0)return;if(contract){if(state.contract&&contract.order<=state.contract.order)return;state.contract=contract;state.contractCaller=0;state.declaringTeam=0;state.passes=0;}else state.passes++;recordBid(0,contract);advanceBid();}
 function advanceBid(){
   if(state.passes>=3){
@@ -109,7 +113,7 @@ function nextPlayerInTeam(after,team){
   return after;
 }
 function beginCounter(){
-  state.phase="counter";state.counterStage="contra";
+  state.phase="counter";state.counterStage="contra";state.counterResponses=0;
   state.counterTurn=nextPlayerInTeam(state.contractCaller,1-state.declaringTeam);
   render();
   if(state.counterTurn!==0)setTimeout(botCounter,1500);
@@ -121,15 +125,16 @@ function counterBid(action){
 function resolveCounterAction(action,player){
   if(state.counterStage==="contra"){
     if(action==="contra"){
-      state.multiplier=2;state.counterStage="recontra";
+      speakCall("Контра");state.multiplier=2;state.counterStage="recontra";state.counterResponses=0;
       state.counterTurn=nextPlayerInTeam(player,state.declaringTeam);
-      render();
-      if(state.counterTurn!==0)setTimeout(botCounter,1500);
-      return;
+      render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;
     }
+    speakCall("Пас");state.counterResponses=(state.counterResponses||0)+1;
+    if(state.counterResponses<2){state.counterTurn=nextPlayerInTeam(player,1-state.declaringTeam);render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;}
     startPlayAfterAuction();return;
   }
-  if(state.counterStage==="recontra"&&action==="recontra")state.multiplier=4;
+  if(state.counterStage==="recontra"&&action==="recontra"){state.multiplier=4;speakCall("Реконтра");}
+  else speakCall("Пас");
   startPlayAfterAuction();
 }
 function botCounter(){
@@ -150,6 +155,7 @@ function startPlayAfterAuction(){
 }
 function play(card){if(state.phase!=="play"||state.turn!==0||state.trickResolving)return;const legal=legalCards(state.hands[0],state.trick,state.contract,0);if(!legal.some(c=>c.id===card.id))return;putCard(0,card);continuePlay();}
 function putCard(player,card){
+  playActionSound("card");
   if(state.tricks.length===0)announcePlayer(player);
   announceBelote(player,card);
   state.hands[player]=state.hands[player].filter(c=>c.id!==card.id);
@@ -179,10 +185,11 @@ function announceBelote(player,card){
   if(!eligible||!hasPair)return;
   state.belotePlayers.push(player);
   state.belote[player%2]=(state.belote[player%2]||0)+20;
-  showCallout("БЕЛОТ","belote",player);
+  showCallout("Белот","belote",player);
 }
 let calloutTimer;
 function showCallout(label,kind="declaration",player=0){
+  speakCall(label.replace("БЕЛОТ","Белот"));playActionSound("call");
   const panel=$("gameAnnouncement");if(!panel)return;
   $("announcementTitle").textContent=label;$("announcementDetail").textContent="";
   panel.dataset.kind=kind;
@@ -231,24 +238,26 @@ function renderBiddingLog(){
   log.classList.add(`bid-player-${latest.player}`);
   box.textContent=latest.contract;
 }
-function render(){if(!state)return;state.hands[0]=sortHand(state.hands[0],state.contract||{mode:"no"});saveGame();renderBiddingLog();$("deckVisual").classList.toggle("dealing",false);$("deckVisual").classList.toggle("in-play",state.phase!=="bidding");$("score0").textContent=state.scores[0];$("score1").textContent=state.scores[1];$("roundInfo").textContent=`РАЗДАВАНЕ ${state.round}`;$("phase").textContent=state.phase==="bidding"?"НАДДАВАНЕ":state.phase==="counter"?"КОНТРА":state.phase==="play"?"РАЗИГРАВАНЕ":"КРАЙ";$("contract").textContent=state.contract?.label||"—";$("contractCaller").textContent=state.contract&&Number.isInteger(state.contractCaller)?playerName(state.contractCaller):"";for(let p=0;p<4;p++){const h=$("hand"+p);h.innerHTML="";if(p===0){state.hands[p].forEach(c=>{const el=cardEl(c);const isMyTurn=state.phase==="play"&&state.turn===0&&!state.trickResolving;const legal=isMyTurn&&legalCards(state.hands[0],state.trick,state.contract,0).some(x=>x.id===c.id);if(isMyTurn&&!legal){el.classList.add("unplayable");el.setAttribute("aria-disabled","true");el.tabIndex=-1;el.onclick=null;}else if(isMyTurn){el.setAttribute("role","button");el.tabIndex=0;el.onclick=()=>play(c);el.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();play(c);}};}else{el.style.opacity="1";el.onclick=null;}h.append(el);});}else{h.innerHTML=Array.from({length:state.hands[p].length},()=>'<div class="back"></div>').join("");}$("count"+p).textContent=`${state.hands[p].length} карти`;}
+function render(){if(!state)return;state.hands[0]=sortHand(state.hands[0],state.contract||{mode:"no"});saveGame();renderBiddingLog();$("deckVisual").classList.toggle("dealing",false);$("deckVisual").classList.toggle("in-play",["play","finished","counter"].includes(state.phase));$("score0").textContent=state.scores[0];$("score1").textContent=state.scores[1];$("roundInfo").textContent=`РАЗДАВАНЕ ${state.round}`;$("phase").textContent=state.phase==="cutting"?"ЦЕПЕНЕ":state.phase==="bidding"?"НАДДАВАНЕ":state.phase==="counter"?"КОНТРА":state.phase==="play"?"РАЗИГРАВАНЕ":"КРАЙ";$("contract").textContent=state.contract?.label||"—";$("contractCaller").textContent=state.contract&&Number.isInteger(state.contractCaller)?playerName(state.contractCaller):"";for(let p=0;p<4;p++){const h=$("hand"+p);h.innerHTML="";if(p===0){state.hands[p].forEach(c=>{const el=cardEl(c);const isMyTurn=state.phase==="play"&&state.turn===0&&!state.trickResolving;const legal=isMyTurn&&legalCards(state.hands[0],state.trick,state.contract,0).some(x=>x.id===c.id);if(isMyTurn&&!legal){el.classList.add("unplayable");el.setAttribute("aria-disabled","true");el.tabIndex=-1;el.onclick=null;}else if(isMyTurn){el.setAttribute("role","button");el.tabIndex=0;el.onclick=()=>play(c);el.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();play(c);}};}else{el.style.opacity="1";el.onclick=null;}h.append(el);});}else{h.innerHTML=Array.from({length:state.hands[p].length},()=>'<div class="back"></div>').join("");}$("count"+p).textContent=`${state.hands[p].length} карти`;}
 for(let p=0;p<4;p++){$("play"+p).innerHTML="";const item=state.trick.find(x=>x.player===p);if(item)$("play"+p).append(cardEl(item.card));}
-$("bidding").classList.toggle("hidden",!((state.phase==="bidding"&&state.bidder===0)||(state.phase==="counter"&&state.counterTurn===0)));$("turnActions").classList.toggle("hidden",state.phase!=="play"||state.turn!==0);
+$("cutControl")?.classList.toggle("hidden",state.phase!=="cutting"||state.cutter!==0);$("bidding").classList.toggle("hidden",!((state.phase==="bidding"&&state.bidder===0)||(state.phase==="counter"&&state.counterTurn===0)));$("turnActions").classList.toggle("hidden",state.phase!=="play"||state.turn!==0);
 const box=$("bidButtons");box.innerHTML="";
-if(state.phase==="bidding"&&state.bidder===0){
+if(state.phase==="cutting"){ $("status").textContent=state.cutter===0?"Ти цепиш картите.":`${playerName(state.cutter)} цепи картите…`; }
+else if(state.phase==="bidding"&&state.bidder===0){
   $("status").textContent="Твой ред за наддаване.";
   CONTRACTS.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.disabled=!!state.contract&&c.order<=state.contract.order;b.title=b.disabled?"Трябва да избереш по-висок договор.":"Избери този договор.";b.onclick=()=>bid(c);box.append(b);});
   const pass=document.createElement("button");pass.textContent="Пас";pass.className="bid-pass";pass.onclick=()=>bid(null);box.append(pass);
 }else if(state.phase==="counter"&&state.counterTurn===0){
   $("status").textContent=state.counterStage==="contra"?"Имаш възможност за контра.":"Имаш възможност за реконтра.";
   const yes=document.createElement("button");yes.textContent=state.counterStage==="contra"?"Контра":"Реконтра";yes.onclick=()=>counterBid(state.counterStage);box.append(yes);
-  const no=document.createElement("button");no.textContent="Без";no.className="bid-secondary";no.onclick=()=>counterBid("pass");box.append(no);
+  const no=document.createElement("button");no.textContent="Пас";no.className="bid-secondary";no.onclick=()=>counterBid("pass");box.append(no);
 }else if(state.phase==="play"&&state.turn===0){$("status").textContent="Твой ред. Избери карта.";}
 else if(state.phase==="play")$("status").textContent="Компютърът мисли…";
 else if(state.phase==="finished"){$("turnActions").classList.add("hidden");}}
 function cardEl(c){const el=document.createElement("div");el.className="card"+(["♥","♦"].includes(c.suit)?" red":"");el.innerHTML=`<span>${c.rank}</span><span class="suit">${c.suit}</span>`;return el;}
+$("cutButton")?.addEventListener("click",cutDeck);
 $("homeNewGame").addEventListener("click",()=>{state=null;start();});
-$("continueGame").addEventListener("click",()=>{const saved=loadSavedGame();if(!saved)return;state=saved;state.contractCaller??=null;state.biddingHistory??=[];state.initialHands??=state.hands.map(hand=>[...hand]);state.counterStage??=null;state.declaredAnnouncements??=[[],[],[],[]];state.belotePlayers??=[];state.belote??=[0,0];showGame();render();if(state.phase==="bidding"&&state.bidder!==0)setTimeout(botBid,2000);else if(state.phase==="counter"&&state.counterTurn!==0)setTimeout(botCounter,1500);else if(state.phase==="play"&&state.turn!==0)setTimeout(botPlay,850);});
+$("continueGame").addEventListener("click",()=>{const saved=loadSavedGame();if(!saved)return;state=saved;state.contractCaller??=null;state.cutter??=0;state.biddingHistory??=[];state.initialHands??=state.hands.map(hand=>[...hand]);state.counterStage??=null;state.declaredAnnouncements??=[[],[],[],[]];state.belotePlayers??=[];state.belote??=[0,0];showGame();render();if(state.phase==="bidding"&&state.bidder!==0)setTimeout(botBid,2000);else if(state.phase==="counter"&&state.counterTurn!==0)setTimeout(botCounter,1500);else if(state.phase==="play"&&state.turn!==0)setTimeout(botPlay,850);});
 $("multiplayerButton").addEventListener("click",()=>alert("Мултиплейър режимът ще бъде добавен в следваща версия."));
 $("mainMenuButton").addEventListener("click",showHome);
 showHome();
