@@ -1,5 +1,5 @@
-const CACHE="belot-v45-auction-counter-horizontal";
-const ASSETS=["./","./index.html","./css/main.css?v=45","./assets/player-avatars.png","./js/main.js?v=45","./js/settings.js","./js/core/deck.js","./js/rules/rules.js","./js/ai/bot.js","./manifest.json"];
+const CACHE="belot-v46-compact-auction-cards";
+const ASSETS=["./","./index.html","./css/main.css?v=46","./assets/player-avatars.png","./js/main.js?v=46","./js/settings.js","./js/core/deck.js","./js/rules/rules.js","./js/ai/bot.js","./manifest.json"];
 self.addEventListener("install",event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS);await self.skipWaiting()})())});
 self.addEventListener("activate",event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith("belot-")&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim()})())});
 self.addEventListener("fetch",event=>{if(event.request.method!=="GET")return;event.respondWith((async()=>{const url=new URL(event.request.url);if(url.origin===location.origin&&(url.pathname.endsWith(".js")||url.pathname.endsWith(".css")||url.pathname.endsWith(".html"))){try{const fresh=await fetch(event.request,{cache:"no-store"});if(fresh.ok){const cache=await caches.open(CACHE);cache.put(event.request,fresh.clone());}return fresh;}catch{return (await caches.match(event.request))||Response.error();}}const cached=await caches.match(event.request);if(cached)return cached;try{return await fetch(event.request)}catch{return Response.error()}})())});
