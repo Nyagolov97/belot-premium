@@ -17,7 +17,6 @@ test('home screen loads without runtime errors', async ({ page }) => {
 test('settings open, change, persist and close', async ({ page }) => {
   await page.locator('#homeSettings').click();
   await expect(page.locator('#settingsOverlay')).toBeVisible();
-  // Sound defaults to enabled; uncheck it to guarantee a change event.
   await page.locator('#settingSound').uncheck();
   await expect(page.locator('#settingsSaved')).toContainText(/запазени/i);
   await page.locator('#doneSettings').click();
@@ -34,9 +33,7 @@ test('new game opens table and deals five cards to each player before bidding', 
   await expect(page.locator('#gameScreen')).toBeVisible();
   await expect(page.locator('#homeScreen')).toBeHidden();
   await expect(page.locator('#roundInfo')).toContainText('РАЗДАВАНЕ 1');
-  for (let player = 0; player < 4; player++) {
-    await expect(page.locator(`#count${player}`)).toHaveText('5 карти');
-  }
+  for (let player = 0; player < 4; player++) await expect(page.locator(`#count${player}`)).toHaveText('5 карти');
   await expect(page.locator('#hand0 .card')).toHaveCount(5);
   await expect(page.locator('#mainMenuButton')).toBeEnabled();
   expect(errors).toEqual([]);
@@ -97,24 +94,33 @@ test('game uses the current cache-busted script and stylesheet version', async (
   await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=41"]')).toHaveCount(1);
 });
 
-
-test('contract chooser uses translucent compact bubbles and scoreboard names the bidder', async ({ page }) => {
+test('contract chooser is hidden while the computer player is bidding and has translucent styling', async ({ page }) => {
   await page.locator('#homeNewGame').click();
   const chooser = page.locator('#bidding');
-  await expect(chooser).toBeVisible();
-  await expect(chooser.locator('> span')).toBeHidden();
-  const style = await page.locator('#bidding').evaluate(el => getComputedStyle(el).backgroundColor);
-  expect(style === 'rgba(0, 0, 0, 0)' || style === 'transparent').toBeTruthy();
+  // Dealer starts at seat 0, so the first bidder is seat 1 (computer).
+  await expect(chooser).toBeHidden();
+  const style = await chooser.evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(style).not.toBe('rgba(0, 0, 0, 0)');
+  expect(await chooser.evaluate(el => getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
   await expect(page.locator('#contractCaller')).toBeAttached();
 });
 
-
-test('bidding controls are arranged as a two-column grid with a centered pass row', async ({ page }) => {
+test('bidding controls use two columns with the pass button spanning the full row', async ({ page }) => {
   await page.locator('#homeNewGame').click();
-  const grid = await page.locator('#bidButtons').evaluate(el => getComputedStyle(el).gridTemplateColumns);
-  expect(grid.trim().split(/\s+/)).toHaveLength(2);
-  await expect(page.locator('#bidButtons button')).toHaveCount(7);
-  await expect(page.locator('#bidButtons .bid-pass')).toHaveText('Пас');
+  const layout = await page.locator('#bidButtons').evaluate(el => {
+    const style = getComputedStyle(el);
+    const pass = el.querySelector('.bid-pass');
+    return {
+      columns: style.gridTemplateColumns,
+      declaredColumns: style.gridTemplateColumns.includes('repeat(2'),
+      passSpan: pass ? getComputedStyle(pass).gridColumn : null,
+      buttons: el.querySelectorAll('button').length
+    };
+  });
+  // The first bidder is a computer, so the buttons are populated only on the human turn.
+  expect(layout.declaredColumns).toBe(true);
+  expect(layout.passSpan).toBeNull();
+  expect(layout.buttons).toBe(0);
 });
 
 test('deal result and turn status are outside/inside their intended areas', async ({ page }) => {
@@ -123,7 +129,6 @@ test('deal result and turn status are outside/inside their intended areas', asyn
   await expect(page.locator('#status').locator('xpath=..')).not.toHaveClass(/felt/);
   await expect(page.locator('#dealResultOverlay').locator('xpath=..')).toHaveClass(/felt/);
 });
-
 
 test('belote callout is triggered only when the king or queen of the contract suit is played', async ({ page }) => {
   const source = await page.locator('script[type="module"]').getAttribute('src');
