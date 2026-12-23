@@ -90,9 +90,9 @@ test('hand sorting groups suits and puts strongest card at the right of each sui
   expect(result).toEqual(['10♣','A♣','A♦','9♥','J♥','7♠']);
 });
 
-test('game uses the current cache-busted script and stylesheet version', async ({ page }) => {
+test('game uses the current cache-busted script and stylesheet versions', async ({ page }) => {
   await expect(page.locator('script[src*="main.js?v=49"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=49"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=50"]')).toHaveCount(1);
 });
 
 test('contract chooser stays hidden during computer bidding and the bidder label exists', async ({ page }) => {
@@ -142,7 +142,6 @@ test('announcement collection is restricted to the first trick', async ({ page }
   expect(js).toContain('state.declaredAnnouncements');
 });
 
-
 test('auction panel includes contract, contra and recontra controls together', async ({ page }) => {
   const main = await page.request.get('/js/main.js?v=49');
   const js = await main.text();
@@ -164,27 +163,25 @@ test('contra and recontra use visible callouts and stale speech is cleared at au
 });
 
 test('side opponents use horizontal card backs', async ({ page }) => {
-  const css = await page.request.get('/css/main.css?v=49');
+  const css = await page.request.get('/css/main.css?v=50');
   const text = await css.text();
   expect(text).toContain('.seat-left .back-hand,.seat-right .back-hand{flex-direction:row');
 });
 
-
 test('contra is only available during auction before pass; no extra counter phase after pass', async ({ page }) => {
- const main=await page.request.get('/js/main.js?v=49'); const js=await main.text();
- expect(js).toContain('Contra is available only during the auction, before a player passes.');
- expect(js).toContain('startPlayAfterAuction();return;');
- expect(js).not.toContain('beginCounter();return;');
+  const main=await page.request.get('/js/main.js?v=49'); const js=await main.text();
+  expect(js).toContain('Contra is available only during the auction, before a player passes.');
+  expect(js).toContain('startPlayAfterAuction();return;');
+  expect(js).not.toContain('beginCounter();return;');
 });
 
-test('mobile cards fan above table edge and trick cards are larger', async ({ page }) => {
- const css=await page.request.get('/css/main.css?v=49'); const text=await css.text();
- expect(text).toContain('.felt{overflow:visible!important;}');
- expect(text).toContain('.hand .card:nth-child(1){transform:rotate(-15deg)');
- expect(text).toContain('.trick .play .card{width:clamp(43px,11vw,58px)!important');
- expect(text).toContain('.seat-top .back-hand .back{width:22px;height:33px');
+test('restored mobile hand layout has no fan rotation and keeps readable cards', async ({ page }) => {
+  const css=await page.request.get('/css/main.css?v=50'); const text=await css.text();
+  expect(text).toContain('.hand .card{width:clamp(40px,11.5vw,49px);height:72px');
+  expect(text).not.toContain('.hand .card:nth-child(1){transform:rotate(-15deg)');
+  expect(text).not.toContain('.hand .card:nth-child(5){transform:rotate(15deg)');
+  expect(text).toContain('.seat-top .back-hand .back{width:22px;height:33px');
 });
-
 
 test('dealer, auction and first lead rotate counterclockwise from the right-hand seat', async ({ page }) => {
   const source = await page.request.get('/js/main.js?v=49');
