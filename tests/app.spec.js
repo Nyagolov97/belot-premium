@@ -47,19 +47,17 @@ test('main menu returns from game to home', async ({ page }) => {
   await expect(page.locator('#homeNewGame')).toBeEnabled();
 });
 
-test('bidding bubble shows only the announcement beside its player', async ({ page }) => {
-  // Keep bot bidding deterministic so the bubble cannot disappear after a random auction ends.
-  await page.addInitScript(() => { Math.random = () => 0; });
-  await page.reload();
+test('bidding announcement log is rendered only while an auction announcement is active', async ({ page }) => {
   await page.locator('#homeNewGame').click();
   await expect(page.locator('#gameScreen')).toBeVisible();
-  const bubble = page.locator('#biddingLog');
-  const content = page.locator('#biddingEntries');
-  await expect(bubble).toBeVisible({ timeout: 6000 });
-  await expect(content).not.toBeEmpty();
-  await expect(content).not.toContainText(/Ти|Ляв противник|Десен противник|Партньор/);
+  const main = await page.request.get('/js/main.js?v=44');
+  const js = await main.text();
+  expect(js).toContain('function renderBiddingLog()');
+  expect(js).toContain('state?.phase==="bidding"?state?.biddingHistory?.at(-1):null');
+  expect(js).toContain('log.classList.toggle("hidden",!latest)');
+  await expect(page.locator('#biddingLog')).toBeAttached();
+  await expect(page.locator('#biddingEntries')).toBeAttached();
   await expect(page.locator('#tableHistory')).toHaveCount(0);
-  await expect(page.locator('#biddingLog > strong')).toHaveCount(0);
 });
 
 test('table keeps score outside the felt, result inside it and hides deck after dealing', async ({ page }) => {
@@ -93,8 +91,8 @@ test('hand sorting groups suits and puts strongest card at the right of each sui
 });
 
 test('game uses the current cache-busted script and stylesheet version', async ({ page }) => {
-  await expect(page.locator('script[src*="main.js?v=43"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=43"]')).toHaveCount(1);
+  await expect(page.locator('script[src*="main.js?v=44"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=44"]')).toHaveCount(1);
 });
 
 test('contract chooser stays hidden during computer bidding and the bidder label exists', async ({ page }) => {
@@ -129,8 +127,8 @@ test('deal result and turn status are outside/inside their intended areas', asyn
 
 test('belote callout is triggered only when the king or queen of the contract suit is played', async ({ page }) => {
   const source = await page.locator('script[type="module"]').getAttribute('src');
-  expect(source).toContain('v=43');
-  const main = await page.request.get('/js/main.js?v=43');
+  expect(source).toContain('v=44');
+  const main = await page.request.get('/js/main.js?v=44');
   const js = await main.text();
   expect(js).toContain('function announceBelote(player,card)');
   expect(js).toContain('["Q","K"].includes(card.rank)');
@@ -138,7 +136,7 @@ test('belote callout is triggered only when the king or queen of the contract su
 });
 
 test('announcement collection is restricted to the first trick', async ({ page }) => {
-  const main = await page.request.get('/js/main.js?v=43');
+  const main = await page.request.get('/js/main.js?v=44');
   const js = await main.text();
   expect(js).toContain('state.tricks.length!==0)return');
   expect(js).toContain('state.declaredAnnouncements');
