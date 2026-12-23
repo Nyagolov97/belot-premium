@@ -438,3 +438,23 @@ body{position:fixed;inset:0;touch-action:manipulation}
   pointer-events:none;
 }
 @media(prefers-reduced-motion:reduce){#play0 .card.trick-collecting,#play1 .card.trick-collecting,#play2 .card.trick-collecting,#play3 .card.trick-collecting{transition:none;}}
+
+
+/* v45: keep bidding, contra and recontra in one stable two-column panel. */
+#bidButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;justify-items:stretch;gap:7px;width:100%;}
+#bidButtons button{flex:none;width:100%;min-width:0;min-height:38px;}
+#bidButtons .bid-secondary{grid-column:auto;width:100%;min-height:38px;}
+#bidButtons .bid-pass{grid-column:1/-1;justify-self:center;width:min(46%,145px);}
+#bidButtons button:disabled{opacity:.24;cursor:default;}
+/* Side opponents hold their card backs horizontally, like the partner. The seat stays vertically centered. */
+.seat-left,.seat-right{align-items:center;justify-content:center;transform:translateY(-50%);}
+.seat-left .back-hand,.seat-right .back-hand{flex-direction:row;align-items:center;justify-content:center;margin-top:5px;min-height:27px;}
+.seat-left .back-hand .back,.seat-right .back-hand .back{width:18px;height:27px;margin:0 0 0 -10px;flex:0 0 18px;}
+.seat-left .back-hand .back:first-child,.seat-right .back-hand .back:first-child{margin-left:0;}
+@media(max-width:650px){
+  #bidButtons{gap:6px;}
+  #bidButtons button{min-height:35px;padding:6px 4px;font-size:10px;}
+  #bidButtons .bid-secondary{min-height:35px;font-size:10px;}
+  #bidButtons .bid-pass{width:46%;min-height:36px;font-size:12px;}
+  .seat-left .back-hand .back,.seat-right .back-hand .back{width:14px;height:21px;flex-basis:14px;margin-left:-8px;}
+}
