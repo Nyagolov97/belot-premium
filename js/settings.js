@@ -17,7 +17,7 @@ export function loadSettings() {
       sound: saved.sound ?? DEFAULT_SETTINGS.sound,
       music: saved.music ?? DEFAULT_SETTINGS.music,
       useHaveCall: saved.useHaveCall ?? false,
-      forbidAllTrumpAfterContra: saved.forbidAllTrumpAfterContra ?? saved.noRunFromContra ?? false,
+      forbidAllTrumpAfterContra: saved.forbidAllTrumpAfterContra ?? false,
       difficulty: ["easy", "normal", "hard", "expert"].includes(saved.difficulty) ? saved.difficulty : "normal",
       targetScore: 151
     };
