@@ -86,3 +86,20 @@ assert.equal(capotScore.raw[0]+capotScore.raw[1],252);
 
 const carryAward=scoreDeal({tricks:makeTricks([0,0,0,0,0,0,0,0]),contract:c('hearts'),declaringTeam:0,pendingPoints:tied.carry});
 assert.equal(carryAward.points[0],carryAward.rounded[0]+tied.carry[0]);
+
+// Seven and eight quads are not valid announcements; scored quads remain valid.
+const quadSeven=detectAnnouncements(['♣','♦','♥','♠'].map(s=>card('7',s)));
+const quadEight=detectAnnouncements(['♣','♦','♥','♠'].map(s=>card('8',s)));
+assert.equal(quadSeven.some(a=>a.type==='quad'),false);
+assert.equal(quadEight.some(a=>a.type==='quad'),false);
+assert.equal(detectAnnouncements(['♣','♦','♥','♠'].map(s=>card('J',s))).find(a=>a.type==='quad').points,200);
+console.log('Quad announcement exclusions passed.');
+
+import { chooseCard, chooseBid } from '../ai/bot.js';
+const aiContract=c('hearts');
+const aiHand=[card('7','♣'),card('8','♣'),card('A','♦'),card('Q','♥'),card('K','♥')];
+const aiLead=chooseCard(aiHand,[],aiContract,{player:1,difficulty:'expert'});
+assert(aiHand.some(x=>x.id===aiLead.id),'AI must select a card from its hand.');
+const bidChoice=chooseBid([card('J','♥'),card('9','♥'),card('A','♥'),card('K','♥'),card('Q','♥')],CONTRACTS);
+assert(bidChoice&&bidChoice.mode==='trump','AI should recognize a strong five-card trump holding.');
+console.log('AI decision tests passed.');

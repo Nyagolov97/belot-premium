@@ -99,7 +99,8 @@ export function detectAnnouncements(hand) {
   }
   const counts = new Map();
   for (const c of hand) counts.set(c.rank, (counts.get(c.rank) || 0) + 1);
-  const quads = [...counts.entries()].filter(([,n]) => n === 4).map(([rank]) => ({ type:"quad", rank, points: ({J:200,"9":150,"10":100,Q:100,K:100,A:100})[rank] || 0 }));
+  const quadPoints = {J:200,"9":150,"10":100,Q:100,K:100,A:100};
+  const quads = [...counts.entries()].filter(([rank,n]) => n === 4 && Object.hasOwn(quadPoints,rank)).map(([rank]) => ({ type:"quad", rank, points: quadPoints[rank] }));
   return [...sequences, ...quads];
 }
 function makeSequence(suit, run) {
