@@ -105,7 +105,8 @@ function bid(contract){if(state.phase!=="bidding"||state.bidder!==0)return;if(co
 function advanceBid(){
   if(state.passes>=3){
     if(!state.contract){$("status").textContent="Всички пасуваха. Раздаването се повтаря.";setTimeout(start,1100);return;}
-    beginCounter();return;
+    // Contra is available only during the auction, before a player passes.
+    startPlayAfterAuction();return;
   }
   state.bidder=(state.bidder+1)%4;render();if(state.bidder!==0)setTimeout(botBid,2000);
 }
@@ -149,18 +150,11 @@ function resolveCounterAction(action,player){
     }
     // Counter-stage passes are automatic responses, not fresh auction announcements.
     state.counterResponses=(state.counterResponses||0)+1;
-    // Both opponents get one chance to contra. A pass advances to the other opponent.
     if(state.counterResponses<2){state.counterTurn=nextPlayerInTeam(player,1-state.declaringTeam);render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;}
     startPlayAfterAuction();return;
   }
-  if(state.counterStage==="recontra"){
-    if(action==="recontra"){
-      state.multiplier=4;showCallout("Реконтра","counter",player);startPlayAfterAuction();return;
-    }
-    // Both declarers get a chance to recontra before play starts.
-    state.counterResponses=(state.counterResponses||0)+1;
-    if(state.counterResponses<2){state.counterTurn=nextPlayerInTeam(player,state.declaringTeam);render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;}
-  }
+  if(state.counterStage==="recontra"&&action==="recontra"){state.multiplier=4;showCallout("Реконтра","counter",player);}
+  // A pass during recontra is intentionally silent; avoid the extra spoken "Пас".
   startPlayAfterAuction();
 }
 function botCounter(){
@@ -318,7 +312,7 @@ else if(myAuctionTurn){
   $("status").textContent=inAuction?"Твой ред за наддаване.":state.counterStage==="contra"?"Имаш възможност за контра.":"Имаш възможност за реконтра.";
   CONTRACTS.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.disabled=!inAuction||!!state.contract&&c.order<=state.contract.order;b.title=b.disabled?"Договорът не е достъпен в този момент.":"Избери този договор.";b.onclick=()=>bid(c);box.append(b);});
   const contra=document.createElement("button");contra.textContent="Контра";contra.className="bid-secondary";
-  const canContra=(inAuction&&!!state.contract&&0%2!==state.declaringTeam)||(state.phase==="counter"&&state.counterStage==="contra");
+  const canContra=inAuction&&!!state.contract&&0%2!==state.declaringTeam;
   contra.disabled=!canContra;contra.onclick=()=>counterBid("contra");box.append(contra);
   const recontra=document.createElement("button");recontra.textContent="Реконтра";recontra.className="bid-secondary";
   const canRecontra=state.phase==="counter"&&state.counterStage==="recontra"&&0%2===state.declaringTeam;
