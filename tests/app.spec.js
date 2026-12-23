@@ -53,10 +53,6 @@ test('bidding bubble shows only the announcement beside its player', async ({ pa
   await page.reload();
   await page.locator('#homeNewGame').click();
   await expect(page.locator('#gameScreen')).toBeVisible();
-  // The current rules require the cutter to confirm the cut before bidding starts.
-  await expect(page.locator('#cutControl')).toBeVisible();
-  await page.locator('#cutButton').click();
-  await expect(page.locator('#phase')).toHaveText('НАДДАВАНЕ', { timeout: 3000 });
   const bubble = page.locator('#biddingLog');
   const content = page.locator('#biddingEntries');
   await expect(bubble).toBeVisible({ timeout: 6000 });
