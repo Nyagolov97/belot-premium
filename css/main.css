@@ -304,3 +304,50 @@ body{position:fixed;inset:0;touch-action:manipulation}
  .deal-result-overlay{width:min(90%,390px);max-height:75%}.deal-result{padding:12px 10px}.deal-result p{font-size:11px}
 }
 @media(max-height:700px){.felt{border-width:7px}.seat-top{top:5%}.seat-left,.seat-right{top:41%}.seat-bottom{bottom:1%}.hand{min-height:55px}.hand .card{height:52px}.status{bottom:20%}}
+
+
+/* v4.0: compact translucent contract bubbles and bidder identity in the scoreboard. */
+.scoreboard-outside .contract{min-width:100px}
+.contract-caller{display:block;max-width:130px;color:#f0dfb5;font:9px/1.15 Arial,sans-serif;letter-spacing:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bidding-center{
+  left:50%;top:49%;transform:translate(-50%,-50%);
+  width:min(88%,340px);padding:5px 2px;border:0;border-radius:0;
+  background:transparent;box-shadow:none;backdrop-filter:none;
+  color:#f8efd8;gap:5px;pointer-events:none;
+}
+.bidding-center>span{display:none}
+#bidButtons{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+  gap:7px;pointer-events:auto;
+}
+#bidButtons button{
+  flex:0 1 calc(33.333% - 7px);min-width:78px;min-height:38px;
+  padding:7px 8px;border:1px solid #e0c47caa;border-radius:999px;
+  background:rgba(7,31,23,.56);color:#f7e8c5;
+  box-shadow:0 3px 9px #0005,inset 0 1px #ffffff22;
+  backdrop-filter:blur(2px);font:600 11px/1.1 Arial,sans-serif;
+}
+#bidButtons button:last-child{
+  flex:0 1 92px;min-height:36px;background:rgba(206,151,35,.78);
+  color:#fff8e8;border-color:#f0cf80;font-size:12px;
+}
+#bidButtons button:disabled{
+  opacity:.2;filter:none;background:rgba(7,31,23,.2);
+  border-style:dashed;color:#eee2c5;
+}
+#bidButtons button:active:not(:disabled){transform:scale(.96)}
+@media(max-width:650px){
+  .scoreboard-outside .contract{min-width:94px}
+  .contract-caller{font-size:8px;max-width:105px}
+  .bidding-center{top:49%;width:min(90%,310px);padding:3px 0}
+  #bidButtons{gap:6px}
+  #bidButtons button{flex-basis:calc(33.333% - 6px);min-width:70px;min-height:34px;padding:6px 5px;font-size:10px}
+  #bidButtons button:last-child{flex-basis:82px;min-height:33px}
+}
+
+/* v4.0 mobile framing: leave a small felt margin above and below the oval. */
+.table-wrap{align-items:center;justify-content:center}
+.felt{height:94%;max-height:calc(100svh - 250px);flex:0 1 auto}
+@media(max-width:650px){
+  .felt{height:94%;max-height:calc(100svh - 245px);width:100%}
+}
