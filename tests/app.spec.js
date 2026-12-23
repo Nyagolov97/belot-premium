@@ -50,18 +50,33 @@ test('main menu returns from game to home', async ({ page }) => {
   await expect(page.locator('#homeNewGame')).toBeEnabled();
 });
 
-test('bidding bubble keeps the latest player announcement until the next bid', async ({ page }) => {
+test('bidding bubble shows only the announcement beside its player', async ({ page }) => {
   await page.locator('#homeNewGame').click();
   await expect(page.locator('#gameScreen')).toBeVisible();
   const bubble = page.locator('#biddingLog');
   const content = page.locator('#biddingEntries');
   await expect(bubble).toBeVisible({ timeout: 10000 });
-  await expect(content).toContainText(/Ти|противник|Партньор/);
-  const firstAnnouncement = (await content.textContent())?.trim();
-  await expect.poll(async () => (await content.textContent())?.trim(), { timeout: 12000 }).not.toBe(firstAnnouncement);
-  await expect(bubble).toBeVisible();
-  await expect(content).toContainText(/Ти|противник|Партньор/);
+  await expect(content).not.toBeEmpty();
+  await expect(content).not.toContainText(/Ти|Ляв противник|Десен противник|Партньор/);
   await expect(page.locator('#tableHistory')).toHaveCount(0);
+  await expect(page.locator('#biddingLog > strong')).toHaveCount(0);
+});
+
+test('table keeps score outside the felt, result inside it and hides deck after dealing', async ({ page }) => {
+  await page.locator('#homeNewGame').click();
+  await expect(page.locator('.scoreboard-outside')).toBeVisible();
+  await expect(page.locator('.felt .scoreboard')).toHaveCount(0);
+  await expect(page.locator('#dealResultOverlay')).toBeHidden();
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#deckVisual')).toBeHidden();
+  const layout = await page.evaluate(() => ({
+    bodyScroll: document.documentElement.scrollHeight > window.innerHeight,
+    resultInsideFelt: document.querySelector('#dealResultOverlay').parentElement.classList.contains('felt'),
+    contraSetting: !!document.querySelector('#settingNoRunFromContra')
+  }));
+  expect(layout.bodyScroll).toBe(false);
+  expect(layout.resultInsideFelt).toBe(true);
+  expect(layout.contraSetting).toBe(false);
 });
 
 test('hand sorting groups suits and puts strongest card at the right of each suit', async ({ page }) => {
@@ -78,6 +93,6 @@ test('hand sorting groups suits and puts strongest card at the right of each sui
 });
 
 test('game uses the current cache-busted script and stylesheet version', async ({ page }) => {
-  await expect(page.locator('script[src*="main.js?v=37"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=37"]')).toHaveCount(1);
+  await expect(page.locator('script[src*="main.js?v=39"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=39"]')).toHaveCount(1);
 });
