@@ -50,6 +50,8 @@ let resolved=resolveAnnouncements([[{type:'sequence',length:3,start:0,end:2,poin
 assert.deepEqual(resolved.points,[0,50]);
 resolved=resolveAnnouncements([[{type:'sequence',length:3,start:0,end:2,points:20,suit:'♣',cards:['7♣','8♣','9♣']}],[{type:'sequence',length:3,start:0,end:2,points:20,suit:'♦',cards:['7♦','8♦','9♦']}]],c('hearts'));
 assert.deepEqual(resolved.points,[0,0]);
+resolved=resolveAnnouncements([[{type:'sequence',length:3,start:0,end:2,points:20,suit:'♥',cards:['7♥','8♥','9♥']}],[{type:'sequence',length:3,start:0,end:2,points:20,suit:'♦',cards:['7♦','8♦','9♦']}]],c('hearts'));
+assert.deepEqual(resolved.points,[20,0]);
 assert.equal(hasBelote([card('Q','♥'),card('K','♥')],c('hearts')),true);
 assert.equal(hasBelote([card('Q','♥'),card('K','♥')],c('no')),false);
 assert.equal(hasBelote([card('Q','♠'),card('K','♠')],c('all')),true);
@@ -59,4 +61,11 @@ const emptyTricks=Array.from({length:8},(_,i)=>({cards:[],winner:i%2}));
 const score=scoreDeal({tricks:emptyTricks,contract:c('hearts'),declaringTeam:0});
 assert.equal(typeof score.carryToNextWinner,'number');
 assert.equal(score.pending,score.carryToNextWinner);
-console.log('All deck, dealing, legal-move, announcement and scoring tests passed.');
+// Settings migration preserves the old checkbox value under the canonical key.
+const previousLocalStorage=globalThis.localStorage;
+let storedSettings=JSON.stringify({noRunFromContra:true});
+globalThis.localStorage={getItem:()=>storedSettings,setItem:(_key,value)=>{storedSettings=value;}};
+const {loadSettings}=await import('../settings.js');
+assert.equal(loadSettings().forbidAllTrumpAfterContra,true);
+globalThis.localStorage=previousLocalStorage;
+console.log('All deck, dealing, legal-move, announcement, settings-migration and scoring tests passed.');
