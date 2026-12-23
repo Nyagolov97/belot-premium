@@ -1,4 +1,4 @@
-import {dealInitial,dealSecondBatch,dealRemaining,shuffle,createDeck} from "./core/deck.js";
+import {dealInitial,dealSecondBatch,dealRemaining,shuffle,createDeck,nextSeat} from "./core/deck.js";
 import {CONTRACTS,legalCards,trickWinnerIndex,scoreDeal,sortHand,detectAnnouncements,resolveAnnouncements,hasBelote} from "./rules/rules.js";
 import {chooseCard,chooseBid} from "./ai/bot.js";
 import {loadSettings,saveSettings} from "./settings.js";
@@ -43,11 +43,11 @@ $('settingsOverlay').addEventListener('click',event=>{if(event.target===$('setti
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('settingsOverlay').classList.contains('hidden'))closeSettings();});
 function start(){
   showGame();$("dealResultOverlay")?.classList.add("hidden");$("dealResultOverlay").innerHTML="";
-  // First deal: player 0 cuts, player 1 deals, partner (player 2) is underhand and bids first.
-  const dealer=state?((state.dealer+1)%4):1;
-  const cutter=(dealer+3)%4;
+  // The user cuts first; the player on the user's right deals. Each new dealer moves one seat right.
+  const dealer=state?nextSeat(state.dealer):3;
+  const cutter=(dealer+1)%4;
   const first=dealInitial(dealer),d=dealSecondBatch(first.hands,first.deck,dealer);
-  state={dealer,cutter,hands:d.hands,initialHands:d.hands.map(hand=>[...hand]),deck:d.deck,phase:"cutting",bidder:(dealer+1)%4,passes:0,contract:null,contractCaller:null,declaringTeam:null,multiplier:1,counterStage:null,counterTurn:null,trick:[],tricks:[],scores:state?.scores||[0,0],pending:state?.pending||[0,0],turn:(dealer+1)%4,round:(state?.round||0)+1,biddingHistory:[],announcements:[0,0],declaredAnnouncements:[[],[],[],[]],belote:[0,0],belotePlayers:[]};
+  state={dealer,cutter,hands:d.hands,initialHands:d.hands.map(hand=>[...hand]),deck:d.deck,phase:"cutting",bidder:nextSeat(dealer),passes:0,contract:null,contractCaller:null,declaringTeam:null,multiplier:1,counterStage:null,counterTurn:null,trick:[],tricks:[],scores:state?.scores||[0,0],pending:state?.pending||[0,0],turn:nextSeat(dealer),round:(state?.round||0)+1,biddingHistory:[],announcements:[0,0],declaredAnnouncements:[[],[],[],[]],belote:[0,0],belotePlayers:[]};
   render();if(state.cutter===0){$("cutControl")?.classList.remove("hidden");}else setTimeout(cutDeck,1000);
 }
 function cutDeck(){if(!state||state.phase!=="cutting")return;$("cutControl")?.classList.add("hidden");playActionSound("cut");const deck=$("deckVisual");deck?.classList.add("cutting");setTimeout(()=>{if(!state||state.phase!=="cutting")return;deck?.classList.remove("cutting");state.phase="bidding";render();animateDeal();if(state.bidder!==0)setTimeout(botBid,1200);},650);}
@@ -75,7 +75,7 @@ function playDealSound(delay=0){
 }
 function animateDeal(){
   const deck=$("deckVisual");deck?.classList.add("dealing");
-  const order=[0,1,2,3];
+  const order=[state.dealer,nextSeat(state.dealer),nextSeat(nextSeat(state.dealer)),nextSeat(nextSeat(nextSeat(state.dealer)))];
   for(const id of ["hand0","hand1","hand2","hand3"]){
     $(id)?.querySelectorAll(id==="hand0"?".card":".back").forEach((card,index)=>{
       card.classList.add("deal-enter");
@@ -92,7 +92,8 @@ function animateAdditionalDeal(){
     const id=`hand${player}`,selector=player===0?".card":".back";
     const cards=$(id)?.querySelectorAll(selector)||[];
     [...cards].slice(-3).forEach((card,index)=>{
-      const delay= index*150 + player*35;
+      const orderIndex=(player-state.dealer+4)%4;
+      const delay= index*150 + orderIndex*35;
       card.classList.add("deal-enter");card.style.setProperty("--deal-delay",`${delay}ms`);
       playDealSound(delay);
     });
@@ -108,7 +109,7 @@ function advanceBid(){
     // Contra is available only during the auction, before a player passes.
     startPlayAfterAuction();return;
   }
-  state.bidder=(state.bidder+1)%4;render();if(state.bidder!==0)setTimeout(botBid,2000);
+  state.bidder=nextSeat(state.bidder);render();if(state.bidder!==0)setTimeout(botBid,2000);
 }
 function botBid(){
   if(state.phase!=="bidding")return;
@@ -119,7 +120,7 @@ function botBid(){
   recordBid(player,pick);advanceBid();
 }
 function nextPlayerInTeam(after,team){
-  for(let step=1;step<=4;step++){const p=(after+step)%4;if(p%2===team)return p;}
+  for(let step=1;step<=4;step++){let p=after;for(let n=0;n<step;n++)p=nextSeat(p);if(p%2===team)return p;}
   return after;
 }
 function beginCounter(){
@@ -168,7 +169,7 @@ function botCounter(){
 function startPlayAfterAuction(){
   state.hands=dealRemaining(state.hands,state.deck,state.dealer);
   state.initialHands=state.hands.map(hand=>[...hand]);
-  state.phase="play";state.turn=(state.dealer+1)%4;state.announcedPlayers=[];
+  state.phase="play";state.turn=nextSeat(state.dealer);state.announcedPlayers=[];
   state.declaredAnnouncements=[[],[],[],[]];state.belote=[0,0];state.belotePlayers=[];
   render();animateAdditionalDeal();
   if(state.turn!==0)setTimeout(botPlay,1600);
@@ -180,7 +181,7 @@ function putCard(player,card){
   announceBelote(player,card);
   state.hands[player]=state.hands[player].filter(c=>c.id!==card.id);
   state.trick.push({player,card});
-  state.turn=(player+1)%4;render();
+  state.turn=nextSeat(player);render();
 }
 function announcePlayer(player){
   state.announcedPlayers??=[];
