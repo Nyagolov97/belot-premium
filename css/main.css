@@ -207,3 +207,23 @@ button:focus-visible{outline:2px solid #f4d98e;outline-offset:3px}
 .deal-result{width:100%;padding:12px;border:1px solid #d7bd7a;border-radius:12px;background:linear-gradient(145deg,#10271f,#173c30);color:#f8efd8;text-align:center}
 .deal-result strong{color:#e8cb82;letter-spacing:.12em;font-size:11px}.deal-result p{margin:5px 0;font-size:12px}.deal-result button{margin-top:8px}
 @media(max-width:650px){.bidding-log{max-height:84px;padding:6px 8px}.bidding-log li{font-size:10px}.deal-result{padding:9px}.deal-result p{font-size:11px}}
+
+/* v3.5: keep all four cards readable until the trick is collected. */
+.trick{z-index:5}
+.trick .play{display:flex;align-items:center;justify-content:center;min-width:48px;min-height:68px}
+.trick .play .card{width:clamp(38px,9vw,54px);height:clamp(56px,13vw,78px);margin:0;flex:0 0 auto}
+.bidding-log{position:relative;z-index:7;max-height:118px;border-color:#e0c47c;background:linear-gradient(145deg,#09251fee,#174332f2);box-shadow:0 5px 18px #0007}
+.bidding-log li{padding:3px 5px;border-bottom:1px solid #d9bd782b;overflow-wrap:anywhere}
+.table-history{max-height:110px}
+@media(max-width:650px){.trick .play{min-width:36px;min-height:58px}.trick .play .card{width:clamp(34px,9vw,42px);height:58px}.bidding-log{max-height:106px}.table-history{max-height:96px}}
+
+
+/* v3.6: show only the latest bid, and keep it visible until the next player bids. */
+.bidding-log{max-height:none;overflow:visible;width:min(100%,560px);padding:10px 14px;margin:0 auto 9px;text-align:center;border:1.5px solid #d9bd78;background:linear-gradient(145deg,#09251fee,#174332f5);box-shadow:0 5px 18px #0007}
+.bidding-log>strong{margin-bottom:6px;font-size:10px;letter-spacing:.18em}
+.bidding-log ol{display:block}
+.bidding-log li.current-bid{display:flex;align-items:center;justify-content:center;gap:8px;min-height:24px;padding:3px 0;border:0;font-size:clamp(12px,3vw,15px);line-height:1.35}
+.bidding-log .bid-player{color:#f5e9cc;font-weight:600}
+.bidding-log li.current-bid b{color:#f0cf83;font-size:1.08em}
+.bidding-log li.current-bid b.pass{color:#d0d6ca}
+@media(max-width:650px){.bidding-log{width:94%;padding:8px 10px}.bidding-log li.current-bid{font-size:12px}}
