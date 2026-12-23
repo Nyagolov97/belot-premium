@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
- test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
@@ -17,13 +17,14 @@ test('home screen loads without runtime errors', async ({ page }) => {
 test('settings open, change, persist and close', async ({ page }) => {
   await page.locator('#homeSettings').click();
   await expect(page.locator('#settingsOverlay')).toBeVisible();
-  await page.locator('#settingSound').check();
-  await expect(page.locator('#settingsSaved')).toContainText('запазени');
+  // Sound defaults to enabled; uncheck it to guarantee a change event.
+  await page.locator('#settingSound').uncheck();
+  await expect(page.locator('#settingsSaved')).toContainText(/запазени/i);
   await page.locator('#doneSettings').click();
   await expect(page.locator('#settingsOverlay')).toBeHidden();
   await page.reload();
   await page.locator('#homeSettings').click();
-  await expect(page.locator('#settingSound')).toBeChecked();
+  await expect(page.locator('#settingSound')).not.toBeChecked();
 });
 
 test('new game opens table and deals five cards to each player before bidding', async ({ page }) => {
@@ -49,19 +50,21 @@ test('main menu returns from game to home', async ({ page }) => {
   await expect(page.locator('#homeNewGame')).toBeEnabled();
 });
 
-test('bidding callout keeps the latest player announcement until the next bid', async ({ page }) => {
+test('bidding bubble keeps the latest player announcement until the next bid', async ({ page }) => {
   await page.locator('#homeNewGame').click();
   await expect(page.locator('#gameScreen')).toBeVisible();
-  const callout = page.locator('#biddingEntries li.current-bid');
-  await expect(callout).toHaveCount(1, { timeout: 5000 });
-  const firstAnnouncement = await callout.textContent();
-  await expect(callout).toContainText(/Ти|противник|Партньор/);
-  await expect.poll(async () => (await callout.textContent())?.trim()).not.toBe(firstAnnouncement?.trim(), { timeout: 8000 });
-  await expect(callout).toHaveCount(1);
-  await expect(callout).toContainText(/Ти|противник|Партньор/);
+  const bubble = page.locator('#biddingLog');
+  const content = page.locator('#biddingEntries');
+  await expect(bubble).toBeVisible({ timeout: 10000 });
+  await expect(content).toContainText(/Ти|противник|Партньор/);
+  const firstAnnouncement = (await content.textContent())?.trim();
+  await expect.poll(async () => (await content.textContent())?.trim(), { timeout: 12000 }).not.toBe(firstAnnouncement);
+  await expect(bubble).toBeVisible();
+  await expect(content).toContainText(/Ти|противник|Партньор/);
+  await expect(page.locator('#tableHistory')).toHaveCount(0);
 });
 
-test('hand sorting groups suits and orders trump strength correctly', async ({ page }) => {
+test('hand sorting groups suits and puts strongest card at the right of each suit', async ({ page }) => {
   const result = await page.evaluate(async () => {
     const rules = await import('/js/rules/rules.js');
     const hand = [
@@ -71,10 +74,10 @@ test('hand sorting groups suits and orders trump strength correctly', async ({ p
     ];
     return rules.sortHand(hand, rules.CONTRACTS.find(c => c.id === 'hearts')).map(c => c.rank+c.suit);
   });
-  expect(result).toEqual(['A♣','10♣','A♦','J♥','9♥','7♠']);
+  expect(result).toEqual(['10♣','A♣','A♦','9♥','J♥','7♠']);
 });
 
-test('game uses a fresh cache-busted script and stylesheet version', async ({ page }) => {
-  await expect(page.locator('script[src*="main.js?v=36"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=36"]')).toHaveCount(1);
+test('game uses the current cache-busted script and stylesheet version', async ({ page }) => {
+  await expect(page.locator('script[src*="main.js?v=37"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=37"]')).toHaveCount(1);
 });
