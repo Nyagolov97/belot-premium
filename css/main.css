@@ -351,3 +351,51 @@ body{position:fixed;inset:0;touch-action:manipulation}
 @media(max-width:650px){
   .felt{height:94%;max-height:calc(100svh - 245px);width:100%}
 }
+
+
+/* v4.1: compact 2-column auction, clear counter controls, player-safe callouts. */
+#bidButtons{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;justify-items:stretch;align-items:center}
+#bidButtons button{width:100%;min-width:0;min-height:38px;flex:none;border-radius:999px;background:rgba(7,31,23,.60);border:1px solid #e0c47caa;color:#f7e8c5;font:600 11px/1.1 Arial,sans-serif;padding:7px 5px}
+#bidButtons .bid-pass{grid-column:1/-1;justify-self:center;width:min(48%,150px);background:rgba(206,151,35,.82);color:#fff8e8;border-color:#f0cf80;font-size:13px}
+#bidButtons button:disabled{opacity:.17;filter:none;background:rgba(7,31,23,.22)}
+.bidding-center{width:min(78%,310px);padding:0;gap:0;pointer-events:none}
+#bidButtons{pointer-events:auto}
+.game-announcement{
+  z-index:13;width:auto;min-width:54px;max-width:100px;padding:5px 9px;
+  border:1px solid #e2c77d;border-radius:10px;
+  background:rgba(247,239,210,.94);color:#1d2c22;
+  box-shadow:0 4px 12px #0006;backdrop-filter:blur(3px);
+  gap:0;display:grid;opacity:0;transition:opacity .18s ease,transform .18s ease;
+}
+.game-announcement .announcement-kicker,.game-announcement small{display:none}
+.game-announcement strong{font:700 12px/1.1 Arial,sans-serif;letter-spacing:0;color:#1d2c22;text-shadow:none}
+.game-announcement.announce-player-0{left:50%;top:70%}
+.game-announcement.announce-player-1{left:19%;top:40%}
+.game-announcement.announce-player-2{left:50%;top:23%}
+.game-announcement.announce-player-3{left:81%;top:40%}
+.status{
+  position:relative;z-index:3;left:auto;bottom:auto;transform:none;
+  width:min(88%,520px);align-self:center;flex:0 0 auto;
+  margin:1px auto 4px;padding:5px 10px;border-radius:9px;
+  background:rgba(7,39,28,.78);font:11px/1.2 Arial,sans-serif;
+  text-align:center;color:#f3e5c5;text-shadow:0 1px 3px #000;
+}
+.table-wrap{min-height:0;flex:1 1 auto}
+.felt{height:100%;max-height:none;min-height:0;flex:1 1 auto}
+@media(max-width:650px){
+  #bidButtons{gap:6px}
+  #bidButtons button{min-height:35px;padding:6px 4px;font-size:10px}
+  #bidButtons .bid-pass{width:46%;min-height:36px;font-size:12px}
+  .bidding-center{width:min(76%,285px);top:49%}
+  .game-announcement{max-width:78px;min-width:46px;padding:4px 7px}
+  .game-announcement strong{font-size:10px}
+  .game-announcement.announce-player-0{top:72%}
+  .game-announcement.announce-player-1{left:17%;top:39%}
+  .game-announcement.announce-player-2{top:24%}
+  .game-announcement.announce-player-3{left:83%;top:39%}
+  .status{width:88%;font-size:10px;margin:1px auto 3px}
+  .felt{height:100%;max-height:none}
+}
+
+#bidButtons .bid-secondary{width:100%;min-height:38px;border-radius:999px;background:rgba(7,31,23,.60);border:1px solid #e0c47caa;color:#f7e8c5;font:600 11px/1.1 Arial,sans-serif;padding:7px 5px}
+@media(max-width:650px){#bidButtons .bid-secondary{min-height:35px;font-size:10px}}
