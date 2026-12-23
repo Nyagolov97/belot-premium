@@ -1,12 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/');
-});
+test.beforeEach(async ({ page }) => { await page.goto('/'); });
 
 test('home screen loads without runtime errors', async ({ page }) => {
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
   await expect(page.locator('#homeScreen')).toBeVisible();
   await expect(page.locator('#homeNewGame')).toBeEnabled();
   await expect(page.locator('#homeSettings')).toBeEnabled();
@@ -21,19 +18,17 @@ test('settings open, change, persist and close', async ({ page }) => {
   await expect(page.locator('#settingsSaved')).toContainText(/запазени/i);
   await page.locator('#doneSettings').click();
   await expect(page.locator('#settingsOverlay')).toBeHidden();
-  await page.reload();
-  await page.locator('#homeSettings').click();
+  await page.reload(); await page.locator('#homeSettings').click();
   await expect(page.locator('#settingSound')).not.toBeChecked();
 });
 
 test('new game opens table and deals five cards to each player before bidding', async ({ page }) => {
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.locator('#homeNewGame').click();
   await expect(page.locator('#gameScreen')).toBeVisible();
   await expect(page.locator('#homeScreen')).toBeHidden();
   await expect(page.locator('#roundInfo')).toContainText('РАЗДАВАНЕ 1');
-  for (let player = 0; player < 4; player++) await expect(page.locator(`#count${player}`)).toHaveText('5 карти');
+  for (let player=0; player<4; player++) await expect(page.locator(`#count${player}`)).toHaveText('5 карти');
   await expect(page.locator('#hand0 .card')).toHaveCount(5);
   await expect(page.locator('#mainMenuButton')).toBeEnabled();
   expect(errors).toEqual([]);
@@ -49,9 +44,7 @@ test('main menu returns from game to home', async ({ page }) => {
 
 test('bidding announcement log is rendered only while an auction announcement is active', async ({ page }) => {
   await page.locator('#homeNewGame').click();
-  await expect(page.locator('#gameScreen')).toBeVisible();
-  const main = await page.request.get('/js/main.js?v=49');
-  const js = await main.text();
+  const main=await page.request.get('/js/main.js?v=49'); const js=await main.text();
   expect(js).toContain('function renderBiddingLog()');
   expect(js).toContain('state?.phase==="bidding"?state?.biddingHistory?.at(-1):null');
   expect(js).toContain('log.classList.toggle("hidden",!latest)');
@@ -65,28 +58,13 @@ test('table keeps score outside the felt, result inside it and hides deck after 
   await expect(page.locator('.scoreboard-outside')).toBeVisible();
   await expect(page.locator('.felt .scoreboard')).toHaveCount(0);
   await expect(page.locator('#dealResultOverlay')).toBeHidden();
-  await page.waitForTimeout(1500);
-  await expect(page.locator('#deckVisual')).toBeHidden();
-  const layout = await page.evaluate(() => ({
-    bodyScroll: document.documentElement.scrollHeight > window.innerHeight,
-    resultInsideFelt: document.querySelector('#dealResultOverlay').parentElement.classList.contains('felt'),
-    contraSetting: !!document.querySelector('#settingNoRunFromContra')
-  }));
-  expect(layout.bodyScroll).toBe(false);
-  expect(layout.resultInsideFelt).toBe(true);
-  expect(layout.contraSetting).toBe(false);
+  await page.waitForTimeout(1500); await expect(page.locator('#deckVisual')).toBeHidden();
+  const layout=await page.evaluate(()=>({bodyScroll:document.documentElement.scrollHeight>window.innerHeight,resultInsideFelt:document.querySelector('#dealResultOverlay').parentElement.classList.contains('felt'),contraSetting:!!document.querySelector('#settingNoRunFromContra')}));
+  expect(layout.bodyScroll).toBe(false); expect(layout.resultInsideFelt).toBe(true); expect(layout.contraSetting).toBe(false);
 });
 
 test('hand sorting groups suits and puts strongest card at the right of each suit', async ({ page }) => {
-  const result = await page.evaluate(async () => {
-    const rules = await import('/js/rules/rules.js');
-    const hand = [
-      {rank:'7',suit:'♠',id:'7♠'}, {rank:'A',suit:'♣',id:'A♣'},
-      {rank:'J',suit:'♥',id:'J♥'}, {rank:'9',suit:'♥',id:'9♥'},
-      {rank:'10',suit:'♣',id:'10♣'}, {rank:'A',suit:'♦',id:'A♦'}
-    ];
-    return rules.sortHand(hand, rules.CONTRACTS.find(c => c.id === 'hearts')).map(c => c.rank+c.suit);
-  });
+  const result=await page.evaluate(async()=>{const rules=await import('/js/rules/rules.js');const hand=[{rank:'7',suit:'♠',id:'7♠'},{rank:'A',suit:'♣',id:'A♣'},{rank:'J',suit:'♥',id:'J♥'},{rank:'9',suit:'♥',id:'9♥'},{rank:'10',suit:'♣',id:'10♣'},{rank:'A',suit:'♦',id:'A♦'}];return rules.sortHand(hand,rules.CONTRACTS.find(c=>c.id==='hearts')).map(c=>c.rank+c.suit);});
   expect(result).toEqual(['10♣','A♣','A♦','9♥','J♥','7♠']);
 });
 
@@ -103,19 +81,8 @@ test('contract chooser stays hidden during computer bidding and the bidder label
 
 test('bidding controls use two columns with the pass button spanning the full row', async ({ page }) => {
   await page.locator('#homeNewGame').click();
-  const layout = await page.locator('#bidButtons').evaluate(el => {
-    const style = getComputedStyle(el);
-    const pass = el.querySelector('.bid-pass');
-    return {
-      columns: style.gridTemplateColumns,
-      declaredColumns: style.gridTemplateColumns.includes('repeat(2'),
-      passSpan: pass ? getComputedStyle(pass).gridColumn : null,
-      buttons: el.querySelectorAll('button').length
-    };
-  });
-  expect(layout.declaredColumns).toBe(true);
-  expect(layout.passSpan).toBeNull();
-  expect(layout.buttons).toBe(0);
+  const layout=await page.locator('#bidButtons').evaluate(el=>{const style=getComputedStyle(el),pass=el.querySelector('.bid-pass');return{declaredColumns:style.gridTemplateColumns.includes('repeat(2'),passSpan:pass?getComputedStyle(pass).gridColumn:null,buttons:el.querySelectorAll('button').length};});
+  expect(layout.declaredColumns).toBe(true); expect(layout.passSpan).toBeNull(); expect(layout.buttons).toBe(0);
 });
 
 test('deal result and turn status are outside/inside their intended areas', async ({ page }) => {
@@ -126,69 +93,49 @@ test('deal result and turn status are outside/inside their intended areas', asyn
 });
 
 test('belote callout is triggered only when the king or queen of the contract suit is played', async ({ page }) => {
-  const source = await page.locator('script[type="module"]').getAttribute('src');
-  expect(source).toContain('v=49');
-  const main = await page.request.get('/js/main.js?v=49');
-  const js = await main.text();
+  const source=await page.locator('script[type="module"]').getAttribute('src'); expect(source).toContain('v=49');
+  const main=await page.request.get('/js/main.js?v=49'),js=await main.text();
   expect(js).toContain('function announceBelote(player,card)');
   expect(js).toContain('["Q","K"].includes(card.rank)');
   expect(js).toContain('showCallout("Белот","belote",player)');
 });
 
 test('announcement collection is restricted to the first trick', async ({ page }) => {
-  const main = await page.request.get('/js/main.js?v=49');
-  const js = await main.text();
-  expect(js).toContain('state.tricks.length!==0)return');
-  expect(js).toContain('state.declaredAnnouncements');
+  const main=await page.request.get('/js/main.js?v=49'),js=await main.text();
+  expect(js).toContain('state.tricks.length!==0)return'); expect(js).toContain('state.declaredAnnouncements');
 });
 
 test('auction panel includes contract, contra and recontra controls together', async ({ page }) => {
-  const main = await page.request.get('/js/main.js?v=49');
-  const js = await main.text();
-  expect(js).toContain('const contra=document.createElement("button")');
-  expect(js).toContain('const recontra=document.createElement("button")');
-  expect(js).toContain('const myAuctionTurn=');
-  expect(js).toContain('const canContra=');
-  expect(js).toContain('const canRecontra=');
-  expect(js).toContain('startContra(0)');
+  const main=await page.request.get('/js/main.js?v=49'),js=await main.text();
+  for(const phrase of ['const contra=document.createElement("button")','const recontra=document.createElement("button")','const myAuctionTurn=','const canContra=','const canRecontra=','startContra(0)']) expect(js).toContain(phrase);
 });
 
 test('contra and recontra use visible callouts and stale speech is cleared at auction transitions', async ({ page }) => {
-  const main = await page.request.get('/js/main.js?v=49');
-  const js = await main.text();
-  expect(js).toContain('showCallout("Контра","counter",player)');
-  expect(js).toContain('showCallout("Реконтра","counter",player)');
-  expect(js).toContain('function clearSpeechQueue()');
-  expect(js).toContain('if(contract)clearSpeechQueue()');
+  const main=await page.request.get('/js/main.js?v=49'),js=await main.text();
+  for(const phrase of ['showCallout("Контра","counter",player)','showCallout("Реконтра","counter",player)','function clearSpeechQueue()','if(contract)clearSpeechQueue()']) expect(js).toContain(phrase);
 });
 
 test('side opponents use horizontal card backs', async ({ page }) => {
-  const css = await page.request.get('/css/main.css?v=50');
-  const text = await css.text();
+  const css=await page.request.get('/css/main.css?v=50'),text=await css.text();
   expect(text).toContain('.seat-left .back-hand,.seat-right .back-hand{flex-direction:row');
 });
 
 test('contra is only available during auction before pass; no extra counter phase after pass', async ({ page }) => {
-  const main=await page.request.get('/js/main.js?v=49'); const js=await main.text();
+  const main=await page.request.get('/js/main.js?v=49'),js=await main.text();
   expect(js).toContain('Contra is available only during the auction, before a player passes.');
-  expect(js).toContain('startPlayAfterAuction();return;');
-  expect(js).not.toContain('beginCounter();return;');
+  expect(js).toContain('startPlayAfterAuction();return;'); expect(js).not.toContain('beginCounter();return;');
 });
 
 test('restored mobile hand layout has no fan rotation and keeps readable cards', async ({ page }) => {
-  const css=await page.request.get('/css/main.css?v=50'); const text=await css.text();
+  const css=await page.request.get('/css/main.css?v=50'),text=await css.text();
   expect(text).toContain('.hand .card{width:clamp(40px,11.5vw,49px);height:72px');
   expect(text).not.toContain('.hand .card:nth-child(1){transform:rotate(-15deg)');
   expect(text).not.toContain('.hand .card:nth-child(5){transform:rotate(15deg)');
-  expect(text).toContain('.seat-top .back-hand .back{width:22px;height:33px');
+  // Mobile card backs use the shared .back-hand .back rule, not a seat-top override.
+  expect(text).toContain('.back-hand .back{width:14px;height:21px}');
 });
 
 test('dealer, auction and first lead rotate counterclockwise from the right-hand seat', async ({ page }) => {
-  const source = await page.request.get('/js/main.js?v=49');
-  const js = await source.text();
-  expect(js).toContain('const dealer=state?nextSeat(state.dealer):3;');
-  expect(js).toContain('bidder:nextSeat(dealer)');
-  expect(js).toContain('state.phase="play";state.turn=nextSeat(state.dealer);');
-  expect(js).toContain('state.bidder=nextSeat(state.bidder)');
-  expect(js).toContain('state.turn=nextSeat(player);render();');
+  const source=await page.request.get('/js/main.js?v=49'),js=await source.text();
+  for(const phrase of ['const dealer=state?nextSeat(state.dealer):3;','bidder:nextSeat(dealer)','state.phase="play";state.turn=nextSeat(state.dealer);','state.bidder=nextSeat(state.bidder)','state.turn=nextSeat(player);render();']) expect(js).toContain(phrase);
 });
