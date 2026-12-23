@@ -90,18 +90,15 @@ test('hand sorting groups suits and puts strongest card at the right of each sui
 });
 
 test('game uses the current cache-busted script and stylesheet version', async ({ page }) => {
-  await expect(page.locator('script[src*="main.js?v=41"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=41"]')).toHaveCount(1);
+  await expect(page.locator('script[src*="main.js?v=42"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=42"]')).toHaveCount(1);
 });
 
 test('contract chooser stays hidden during computer bidding and the bidder label exists', async ({ page }) => {
   await page.locator('#homeNewGame').click();
   const chooser = page.locator('#bidding');
-  // The first bidder is a computer, so controls are hidden until the human turn.
   await expect(chooser).toBeHidden();
   await expect(page.locator('#contractCaller')).toBeAttached();
-  // Do not inspect the hidden element's computed background: display:none can
-  // produce background-image:none even when its visible-state styling is valid.
 });
 
 test('bidding controls use two columns with the pass button spanning the full row', async ({ page }) => {
@@ -130,8 +127,8 @@ test('deal result and turn status are outside/inside their intended areas', asyn
 
 test('belote callout is triggered only when the king or queen of the contract suit is played', async ({ page }) => {
   const source = await page.locator('script[type="module"]').getAttribute('src');
-  expect(source).toContain('v=41');
-  const main = await page.request.get('/js/main.js?v=41');
+  expect(source).toContain('v=42');
+  const main = await page.request.get('/js/main.js?v=42');
   const js = await main.text();
   expect(js).toContain('function announceBelote(player,card)');
   expect(js).toContain('["Q","K"].includes(card.rank)');
@@ -139,7 +136,7 @@ test('belote callout is triggered only when the king or queen of the contract su
 });
 
 test('announcement collection is restricted to the first trick', async ({ page }) => {
-  const main = await page.request.get('/js/main.js?v=41');
+  const main = await page.request.get('/js/main.js?v=42');
   const js = await main.text();
   expect(js).toContain('state.tricks.length!==0)return');
   expect(js).toContain('state.declaredAnnouncements');
