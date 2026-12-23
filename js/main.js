@@ -136,12 +136,13 @@ function resolveCounterAction(action,player){
       state.counterTurn=nextPlayerInTeam(player,state.declaringTeam);
       render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;
     }
-    speakCall("Пас");state.counterResponses=(state.counterResponses||0)+1;
+    // Counter-stage passes are automatic responses, not fresh auction announcements.
+    state.counterResponses=(state.counterResponses||0)+1;
     if(state.counterResponses<2){state.counterTurn=nextPlayerInTeam(player,1-state.declaringTeam);render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;}
     startPlayAfterAuction();return;
   }
   if(state.counterStage==="recontra"&&action==="recontra"){state.multiplier=4;speakCall("Реконтра");}
-  else speakCall("Пас");
+  // A pass during recontra is intentionally silent; avoid the extra spoken "Пас".
   startPlayAfterAuction();
 }
 function botCounter(){
@@ -213,11 +214,22 @@ function continuePlay(){
   // Keep all four played cards visible, then collect the trick with a distinct sound.
   setTimeout(()=>{
     if(!state||state.phase!=="play"||state.trick.length!==4)return;
+    const vectors={0:{x:0,y:150},1:{x:-155,y:0},2:{x:0,y:-150},3:{x:155,y:0}};
+    const target=vectors[winner];
+    for(let p=0;p<4;p++){
+      const card=$("play"+p)?.firstElementChild;if(!card)continue;
+      card.classList.add("trick-collecting");
+      card.style.setProperty("--collect-x",`${target.x}px`);
+      card.style.setProperty("--collect-y",`${target.y}px`);
+    }
     playActionSound("collect");
-    state.trick=[];state.trickResolving=false;render();
-    if(state.tricks.length===8){finish();return;}
-    if(winner!==0)setTimeout(botPlay,850);
-  },1500);
+    setTimeout(()=>{
+      if(!state||state.phase!=="play"||state.trick.length!==4)return;
+      state.trick=[];state.trickResolving=false;render();
+      if(state.tricks.length===8){finish();return;}
+      if(winner!==0)setTimeout(botPlay,850);
+    },650);
+  },1050);
 }
 function botPlay(){if(state.phase!=="play"||state.turn===0||state.trickResolving)return;const p=state.turn;const card=chooseCard(state.hands[p],state.trick,state.contract,{player:p,tricks:state.tricks,difficulty:settings.difficulty,teamScores:state.scores});putCard(p,card);continuePlay();}
 function finish(){
@@ -245,9 +257,40 @@ function renderBiddingLog(){
   log.classList.add(`bid-player-${latest.player}`);
   box.textContent=latest.contract;
 }
+function syncHandNodes(player){
+  const host=$("hand"+player);if(!host)return;
+  const desired=player===0?state.hands[player].map(c=>({key:c.id,card:c})):state.hands[player].map((c,i)=>({key:`back-${i}`,card:null}));
+  const existing=new Map([...host.children].map(el=>[el.dataset.cardKey,el]));
+  const keep=new Set(desired.map(x=>x.key));
+  for(const [key,el] of existing)if(!keep.has(key))el.remove();
+  for(const item of desired){
+    let el=existing.get(item.key);
+    if(!el){el=item.card?cardEl(item.card):document.createElement("div");if(!item.card)el.className="back";el.dataset.cardKey=item.key;}
+    if(item.card){
+      const isMyTurn=state.phase==="play"&&state.turn===0&&!state.trickResolving;
+      const legal=isMyTurn&&legalCards(state.hands[0],state.trick,state.contract,0).some(x=>x.id===item.card.id);
+      el.classList.toggle("unplayable",isMyTurn&&!legal);
+      el.removeAttribute("aria-disabled");el.removeAttribute("role");el.tabIndex=-1;el.onclick=null;el.onkeydown=null;
+      if(isMyTurn&&!legal){el.setAttribute("aria-disabled","true");}
+      else if(isMyTurn){el.setAttribute("role","button");el.tabIndex=0;el.onclick=()=>play(item.card);el.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();play(item.card);}};}
+      else el.style.opacity="1";
+    }
+    const position=desired.indexOf(item);
+    const at=host.children[position]||null;
+    if(at!==el)host.insertBefore(el,at); // Preserve keyed nodes and avoid needless detach/reinsert paints.
+  }
+}
+function syncTrickNodes(){
+  for(let p=0;p<4;p++){
+    const host=$("play"+p),item=state.trick.find(x=>x.player===p),old=host.firstElementChild;
+    if(!item){if(old)old.remove();continue;}
+    if(old?.dataset.cardId===item.card.id)continue;
+    host.replaceChildren();const el=cardEl(item.card);el.dataset.cardId=item.card.id;host.append(el);
+  }
+}
 function render(){if(!state)return;state.hands[0]=sortHand(state.hands[0],state.contract||{mode:"no"});saveGame();renderBiddingLog();$("deckVisual").classList.toggle("dealing",false);$("deckVisual").classList.toggle("in-play",!!state.contract||["play","finished","counter"].includes(state.phase));
-[0,1,2,3].forEach(p=>$ ("deckVisual").classList.remove(`dealer-${p}`));$("deckVisual").classList.add(`dealer-${state.dealer}`);$("score0").textContent=state.scores[0];$("score1").textContent=state.scores[1];$("roundInfo").textContent=`РАЗДАВАНЕ ${state.round}`;$("phase").textContent=state.phase==="cutting"?"ЦЕПЕНЕ":state.phase==="bidding"?"НАДДАВАНЕ":state.phase==="counter"?"КОНТРА":state.phase==="play"?"РАЗИГРАВАНЕ":"КРАЙ";$("contract").textContent=state.contract?.label||"—";$("contractCaller").textContent=state.contract&&Number.isInteger(state.contractCaller)?playerName(state.contractCaller):"";for(let p=0;p<4;p++){const h=$("hand"+p);h.innerHTML="";if(p===0){state.hands[p].forEach(c=>{const el=cardEl(c);const isMyTurn=state.phase==="play"&&state.turn===0&&!state.trickResolving;const legal=isMyTurn&&legalCards(state.hands[0],state.trick,state.contract,0).some(x=>x.id===c.id);if(isMyTurn&&!legal){el.classList.add("unplayable");el.setAttribute("aria-disabled","true");el.tabIndex=-1;el.onclick=null;}else if(isMyTurn){el.setAttribute("role","button");el.tabIndex=0;el.onclick=()=>play(c);el.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();play(c);}};}else{el.style.opacity="1";el.onclick=null;}h.append(el);});}else{h.innerHTML=Array.from({length:state.hands[p].length},()=>'<div class="back"></div>').join("");}$("count"+p).textContent=`${state.hands[p].length} карти`;}
-for(let p=0;p<4;p++){$("play"+p).innerHTML="";const item=state.trick.find(x=>x.player===p);if(item)$("play"+p).append(cardEl(item.card));}
+[0,1,2,3].forEach(p=>$ ("deckVisual").classList.remove(`dealer-${p}`));$("deckVisual").classList.add(`dealer-${state.dealer}`);$("score0").textContent=state.scores[0];$("score1").textContent=state.scores[1];$("roundInfo").textContent=`РАЗДАВАНЕ ${state.round}`;$("phase").textContent=state.phase==="cutting"?"ЦЕПЕНЕ":state.phase==="bidding"?"НАДДАВАНЕ":state.phase==="counter"?"КОНТРА":state.phase==="play"?"РАЗИГРАВАНЕ":"КРАЙ";$("contract").textContent=state.contract?.label||"—";$("contractCaller").textContent=state.contract&&Number.isInteger(state.contractCaller)?playerName(state.contractCaller):"";for(let p=0;p<4;p++){syncHandNodes(p);$("count"+p).textContent=`${state.hands[p].length} карти`;}
+syncTrickNodes();
 $("cutControl")?.classList.toggle("hidden",state.phase!=="cutting"||state.cutter!==0);$("bidding").classList.toggle("hidden",!((state.phase==="bidding"&&state.bidder===0)||(state.phase==="counter"&&state.counterTurn===0)));$("turnActions").classList.toggle("hidden",state.phase!=="play"||state.turn!==0);
 const box=$("bidButtons");box.innerHTML="";
 if(state.phase==="cutting"){ $("status").textContent=state.cutter===0?"Ти цепиш картите.":`${playerName(state.cutter)} цепи картите…`; }
@@ -257,8 +300,11 @@ else if(state.phase==="bidding"&&state.bidder===0){
   const pass=document.createElement("button");pass.textContent="Пас";pass.className="bid-pass";pass.onclick=()=>bid(null);box.append(pass);
 }else if(state.phase==="counter"&&state.counterTurn===0){
   $("status").textContent=state.counterStage==="contra"?"Имаш възможност за контра.":"Имаш възможност за реконтра.";
-  const yes=document.createElement("button");yes.textContent=state.counterStage==="contra"?"Контра":"Реконтра";yes.onclick=()=>counterBid(state.counterStage);box.append(yes);
-  const no=document.createElement("button");no.textContent="Пас";no.className="bid-secondary";no.onclick=()=>counterBid("pass");box.append(no);
+  // Keep the same five-row auction layout: contract choices, contra/recontra, then pass.
+  CONTRACTS.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.disabled=true;b.setAttribute("aria-disabled","true");box.append(b);});
+  const contra=document.createElement("button");contra.textContent="Контра";contra.disabled=state.counterStage!=="contra";contra.onclick=()=>counterBid("contra");box.append(contra);
+  const recontra=document.createElement("button");recontra.textContent="Реконтра";recontra.disabled=state.counterStage!=="recontra";recontra.onclick=()=>counterBid("recontra");box.append(recontra);
+  const no=document.createElement("button");no.textContent="Пас";no.className="bid-pass";no.onclick=()=>counterBid("pass");box.append(no);
 }else if(state.phase==="play"&&state.turn===0){$("status").textContent="Твой ред. Избери карта.";}
 else if(state.phase==="play")$("status").textContent="Компютърът мисли…";
 else if(state.phase==="finished"){$("turnActions").classList.add("hidden");}}
