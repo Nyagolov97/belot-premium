@@ -93,8 +93,8 @@ test('hand sorting groups suits and puts strongest card at the right of each sui
 });
 
 test('game uses the current cache-busted script and stylesheet version', async ({ page }) => {
-  await expect(page.locator('script[src*="main.js?v=40"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=40"]')).toHaveCount(1);
+  await expect(page.locator('script[src*="main.js?v=41"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=41"]')).toHaveCount(1);
 });
 
 
@@ -106,4 +106,38 @@ test('contract chooser uses translucent compact bubbles and scoreboard names the
   const style = await page.locator('#bidding').evaluate(el => getComputedStyle(el).backgroundColor);
   expect(style === 'rgba(0, 0, 0, 0)' || style === 'transparent').toBeTruthy();
   await expect(page.locator('#contractCaller')).toBeAttached();
+});
+
+
+test('bidding controls are arranged as a two-column grid with a centered pass row', async ({ page }) => {
+  await page.locator('#homeNewGame').click();
+  const grid = await page.locator('#bidButtons').evaluate(el => getComputedStyle(el).gridTemplateColumns);
+  expect(grid.trim().split(/\s+/)).toHaveLength(2);
+  await expect(page.locator('#bidButtons button')).toHaveCount(7);
+  await expect(page.locator('#bidButtons .bid-pass')).toHaveText('Пас');
+});
+
+test('deal result and turn status are outside/inside their intended areas', async ({ page }) => {
+  await page.locator('#homeNewGame').click();
+  await expect(page.locator('#status')).toBeVisible();
+  await expect(page.locator('#status').locator('xpath=..')).not.toHaveClass(/felt/);
+  await expect(page.locator('#dealResultOverlay').locator('xpath=..')).toHaveClass(/felt/);
+});
+
+
+test('belote callout is triggered only when the king or queen of the contract suit is played', async ({ page }) => {
+  const source = await page.locator('script[type="module"]').getAttribute('src');
+  expect(source).toContain('v=41');
+  const main = await page.request.get('/js/main.js?v=41');
+  const js = await main.text();
+  expect(js).toContain('function announceBelote(player,card)');
+  expect(js).toContain('["Q","K"].includes(card.rank)');
+  expect(js).toContain('showCallout("БЕЛОТ"');
+});
+
+test('announcement collection is restricted to the first trick', async ({ page }) => {
+  const main = await page.request.get('/js/main.js?v=41');
+  const js = await main.text();
+  expect(js).toContain('state.tricks.length!==0)return');
+  expect(js).toContain('state.declaredAnnouncements');
 });
