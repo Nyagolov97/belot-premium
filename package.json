@@ -1,9 +1,14 @@
 {
   "name": "belot-premium",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node js/rules/rules.test.mjs"
+    "test": "npm run test:rules && npm run test:e2e",
+    "test:rules": "node js/rules/rules.test.mjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2"
   }
 }

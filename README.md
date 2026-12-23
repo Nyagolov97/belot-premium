@@ -31,3 +31,18 @@ This is a development prototype, not yet a complete or rules-certified Belot gam
 - Fixed match target remains 151 points.
 - Classic Belot.BG rules remain unchanged; optional house rules remain off by default.
 - Multiplayer remains a clearly marked future feature.
+
+
+## v0.6 card integrity and legal selection
+- The deck is validated as exactly 32 unique card IDs (7, 8, 9, 10, J, Q, K, A in each of four suits).
+- The initial deal is validated as 5 cards per player with 12 remaining; the second deal produces 8 cards per player and validates all 32 identities.
+- Contract buttons remain visible, but contracts at or below the current bid are genuinely disabled.
+- During play, cards outside the legal move set are disabled for pointer and keyboard interaction, not merely dimmed.
+- The current rules engine determines legal moves: follow suit; trump/overtrump when required; in All-Trump follow suit and overtake when possible.
+
+
+## Deal sequence update (v0.7)
+- Initial deal is split into two batches: 3 cards to each player, then 2 cards to each player.
+- Bidding starts only after all four players have five cards.
+- After bidding, the final 3 cards are dealt to each player.
+- Unit tests verify 3/5/8-card stages and uniqueness across the full 32-card deck.
