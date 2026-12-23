@@ -56,10 +56,10 @@ const tricks=[];
 for(let i=0;i<8;i++) tricks.push({cards:[],winner:i%2});
 console.log('Rules unit tests passed (targeted cases).');
 
-// Hand order: suit groups in ♣ ♦ ♥ ♠ order, strongest first within each suit.
+// Hand order: suit groups in ♣ ♦ ♥ ♠ order, weakest first and strongest at the right within each suit.
 const mixed=[card('7','♠'),card('A','♣'),card('J','♥'),card('9','♥'),card('10','♣'),card('A','♦')];
-assert.deepEqual(sortHand(mixed,c('hearts')).map(x=>x.rank+x.suit),['A♣','10♣','A♦','J♥','9♥','7♠']);
-assert.deepEqual(sortHand(mixed,c('all')).map(x=>x.rank+x.suit),['A♣','10♣','A♦','J♥','9♥','7♠']);
+assert.deepEqual(sortHand(mixed,c('hearts')).map(x=>x.rank+x.suit),['10♣','A♣','A♦','9♥','J♥','7♠']);
+assert.deepEqual(sortHand(mixed,c('all')).map(x=>x.rank+x.suit),['10♣','A♣','A♦','9♥','J♥','7♠']);
 // Build eight valid tricks with 162 raw points in a suit contract.
 const fullDeck=['7','8','9','10','J','Q','K','A'].flatMap(rank=>['♣','♦','♥','♠'].map(suit=>card(rank,suit)));
 const makeTricks=(winnerPattern)=>Array.from({length:8},(_,i)=>({winner:winnerPattern[i],cards:fullDeck.slice(i*4,i*4+4).map((x,j)=>({player:j,card:x}))}));

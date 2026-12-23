@@ -22,10 +22,12 @@ export function rankPower(card, contract) {
 export function sortHand(hand, contract = { mode: "no" }) {
   const suitOrder = new Map(SUITS.map((suit, index) => [suit, index]));
   return [...hand].sort((a, b) => {
-    const suitDifference = suitOrder.get(a.suit) - suitOrder.get(b.suit);
+    const suitDifference = (suitOrder.get(a.suit) ?? 99) - (suitOrder.get(b.suit) ?? 99);
     if (suitDifference !== 0) return suitDifference;
-    // rankPower is low-to-high; display strongest card first.
-    return rankPower(b, contract) - rankPower(a, contract);
+    // Keep each suit grouped; strongest rank first within that suit.
+    const strengthA = rankPower(a, contract);
+    const strengthB = rankPower(b, contract);
+    return strengthA - strengthB || String(a.id).localeCompare(String(b.id));
   });
 }
 
