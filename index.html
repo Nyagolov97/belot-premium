@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10251e"><title>BELOT — Premium Offline</title>
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/main.css?v=41">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="css/main.css?v=42">
 </head>
 <body>
 <div id="app">
@@ -22,6 +22,7 @@
 <div class="scoreboard scoreboard-outside"><div><small>ТИ + ПАРТНЬОР</small><strong id="score0">0</strong></div><div class="contract"><small id="phase">РАЗДАВАНЕ</small><strong id="contract">—</strong><small id="contractCaller" class="contract-caller"></small></div><div><small>ПРОТИВНИЦИ</small><strong id="score1">0</strong></div></div>
 <div id="status" class="status">Натисни „Нова игра“, за да започнем.</div>
 <main class="table-wrap"><section class="felt">
+  <div id="cutControl" class="cut-control hidden"><span>Ти цепиш картите</span><button id="cutButton" type="button">Разцепи</button></div>
   <div class="seat seat-top"><span class="avatar portrait portrait-2" role="img" aria-label="Аватар на партньора"></span><span>Партньор</span><span id="count2" hidden>8 карти</span><div id="hand2" class="back-hand"></div></div>
   <div class="seat seat-left"><span class="avatar portrait portrait-4" role="img" aria-label="Аватар на левия противник"></span><span>Ляв противник</span><span id="count1" hidden>8 карти</span><div id="hand1" class="back-hand vertical"></div></div>
   <div class="seat seat-right"><span class="avatar portrait portrait-7" role="img" aria-label="Аватар на десния противник"></span><span>Десен противник</span><span id="count3" hidden>8 карти</span><div id="hand3" class="back-hand vertical"></div></div>
@@ -57,5 +58,5 @@
     <div class="settings-footer"><span id="settingsSaved" aria-live="polite">Промените се запазват автоматично.</span><button id="doneSettings">Готово</button></div>
   </section>
 </div>
-<script type="module" src="js/main.js?v=41"></script>
+<script type="module" src="js/main.js?v=42"></script>
 </body></html>
