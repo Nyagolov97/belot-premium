@@ -96,8 +96,7 @@ test('game uses the current cache-busted script and stylesheet version', async (
 
 test('contract chooser stays hidden during computer bidding and the bidder label exists', async ({ page }) => {
   await page.locator('#homeNewGame').click();
-  const chooser = page.locator('#bidding');
-  await expect(chooser).toBeHidden();
+  await expect(page.locator('#bidding')).toBeHidden();
   await expect(page.locator('#contractCaller')).toBeAttached();
 });
 
@@ -132,7 +131,7 @@ test('belote callout is triggered only when the king or queen of the contract su
   const js = await main.text();
   expect(js).toContain('function announceBelote(player,card)');
   expect(js).toContain('["Q","K"].includes(card.rank)');
-  expect(js).toContain('showCallout("БЕЛОТ"');
+  expect(js).toContain('showCallout("Белот","belote",player)');
 });
 
 test('announcement collection is restricted to the first trick', async ({ page }) => {
