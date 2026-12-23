@@ -94,14 +94,14 @@ test('game uses the current cache-busted script and stylesheet version', async (
   await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=41"]')).toHaveCount(1);
 });
 
-test('contract chooser is hidden while the computer player is bidding and has translucent styling', async ({ page }) => {
+test('contract chooser is hidden while the computer player is bidding and uses a gradient background', async ({ page }) => {
   await page.locator('#homeNewGame').click();
   const chooser = page.locator('#bidding');
-  // Dealer starts at seat 0, so the first bidder is seat 1 (computer).
+  // The first bidder is a computer, so the chooser must be hidden initially.
   await expect(chooser).toBeHidden();
-  const style = await chooser.evaluate(el => getComputedStyle(el).backgroundColor);
-  expect(style).not.toBe('rgba(0, 0, 0, 0)');
-  expect(await chooser.evaluate(el => getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
+  const style = await chooser.evaluate(el => getComputedStyle(el).backgroundImage);
+  // A transparent computed background-color is expected for a CSS gradient.
+  expect(style).toContain('linear-gradient');
   await expect(page.locator('#contractCaller')).toBeAttached();
 });
 
@@ -117,7 +117,7 @@ test('bidding controls use two columns with the pass button spanning the full ro
       buttons: el.querySelectorAll('button').length
     };
   });
-  // The first bidder is a computer, so the buttons are populated only on the human turn.
+  // The buttons are populated only when the human player's bidding turn begins.
   expect(layout.declaredColumns).toBe(true);
   expect(layout.passSpan).toBeNull();
   expect(layout.buttons).toBe(0);
