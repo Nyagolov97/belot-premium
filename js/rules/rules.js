@@ -56,7 +56,7 @@ export function trickWinnerIndex(trick, contract) {
   return best;
 }
 
-export function legalCards(hand, trick, contract, playerIndex = (trick.length ? (trick[trick.length - 1].player + 1) % 4 : null)) {
+export function legalCards(hand, trick, contract, playerIndex = (trick.length ? (trick[trick.length - 1].player + 3) % 4 : null)) {
   if (!trick.length) return [...hand];
   const leadSuit = trick[0].card.suit;
   const following = hand.filter(card => card.suit === leadSuit);

@@ -1,4 +1,4 @@
-import { createDeck, shuffle, dealInitial, dealSecondBatch, dealRemaining, assertUniqueCards } from "../core/deck.js";
+import { createDeck, shuffle, dealInitial, dealSecondBatch, dealRemaining, assertUniqueCards, nextSeat } from "../core/deck.js";
 const canonicalDeck=createDeck();
 assert.equal(canonicalDeck.length,32,"A Belot deck must contain 32 cards.");
 assert.equal(new Set(canonicalDeck.map(c=>c.id)).size,32,"Every card identity must be unique.");
@@ -103,3 +103,13 @@ assert(aiHand.some(x=>x.id===aiLead.id),'AI must select a card from its hand.');
 const bidChoice=chooseBid([card('J','♥'),card('9','♥'),card('A','♥'),card('K','♥'),card('Q','♥')],CONTRACTS);
 assert(bidChoice&&bidChoice.mode==='trump','AI should recognize a strong five-card trump holding.');
 console.log('AI decision tests passed.');
+
+
+assert.deepEqual([0,1,2,3].map(nextSeat),[3,0,1,2], 'Seat order must move counterclockwise: bottom → right → top → left.');
+for(let dealer=0;dealer<4;dealer++){
+  const first=dealInitial(dealer);
+  const second=dealSecondBatch(first.hands,first.deck,dealer);
+  const complete=dealRemaining(second.hands,second.deck,dealer);
+  assert.deepEqual(complete.map(hand=>hand.length),[8,8,8,8]);
+}
+console.log('Counterclockwise seat and deal rotation tests passed.');
