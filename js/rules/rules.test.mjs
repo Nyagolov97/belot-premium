@@ -18,7 +18,7 @@ for(let trial=0;trial<100;trial++){
 }
 assert.equal(new Set(shuffle(canonicalDeck).map(c=>c.id)).size,32,"Shuffling must preserve all unique cards.");
 import assert from 'node:assert/strict';
-import { CONTRACTS, legalCards, trickWinnerIndex, cardPoints, detectAnnouncements, resolveAnnouncements, hasBelote, scoreDeal } from './rules.js';
+import { CONTRACTS, legalCards, trickWinnerIndex, cardPoints, detectAnnouncements, resolveAnnouncements, hasBelote, scoreDeal, sortHand } from './rules.js';
 const c=id=>CONTRACTS.find(x=>x.id===id);
 const card=(rank,suit)=>({rank,suit,id:rank+suit});
 // Point values
@@ -55,3 +55,34 @@ assert.equal(hasBelote([card('Q','♥'),card('K','♥')],c('no')),false);
 const tricks=[];
 for(let i=0;i<8;i++) tricks.push({cards:[],winner:i%2});
 console.log('Rules unit tests passed (targeted cases).');
+
+// Hand order: suit groups in ♣ ♦ ♥ ♠ order, strongest first within each suit.
+const mixed=[card('7','♠'),card('A','♣'),card('J','♥'),card('9','♥'),card('10','♣'),card('A','♦')];
+assert.deepEqual(sortHand(mixed,c('hearts')).map(x=>x.rank+x.suit),['A♣','10♣','A♦','J♥','9♥','7♠']);
+assert.deepEqual(sortHand(mixed,c('all')).map(x=>x.rank+x.suit),['A♣','10♣','A♦','J♥','9♥','7♠']);
+// Build eight valid tricks with 162 raw points in a suit contract.
+const fullDeck=['7','8','9','10','J','Q','K','A'].flatMap(rank=>['♣','♦','♥','♠'].map(suit=>card(rank,suit)));
+const makeTricks=(winnerPattern)=>Array.from({length:8},(_,i)=>({winner:winnerPattern[i],cards:fullDeck.slice(i*4,i*4+4).map((x,j)=>({player:j,card:x}))}));
+const scored=scoreDeal({tricks:makeTricks([0,1,0,1,0,1,0,1]),contract:c('hearts'),declaringTeam:0});
+assert.equal(scored.raw[0]+scored.raw[1],162);
+assert.equal(scored.points[0]+scored.points[1],16);
+assert.throws(()=>scoreDeal({tricks:[],contract:c('hearts'),declaringTeam:0}),/exactly eight/);
+console.log('Sort and scoring tests passed.');
+
+const noTrump=scoreDeal({tricks:makeTricks([0,1,0,1,0,1,0,1]),contract:c('no'),declaringTeam:0});
+assert.equal(noTrump.raw[0]+noTrump.raw[1],260);
+const tieTricks=Array.from({length:8},(_,i)=>({winner:i===0?1:0,cards:Array.from({length:4},(_,j)=>({player:j,card:card(i===0&&j===0?'10':'7',i===0&&j===0?'♦':'♣')}))}));
+const tied=scoreDeal({tricks:tieTricks,contract:c('hearts'),declaringTeam:0});
+assert.equal(tied.raw[0],tied.raw[1]);
+assert.equal(tied.points[1],tied.rounded[1]);
+assert.equal(tied.carry[0],tied.rounded[0]);
+
+const allTrump=scoreDeal({tricks:makeTricks([0,1,0,1,0,1,0,1]),contract:c('all'),declaringTeam:0});
+assert.equal(allTrump.raw[0]+allTrump.raw[1],258);
+const capotTricks=makeTricks([0,0,0,0,0,0,0,0]);
+const capotScore=scoreDeal({tricks:capotTricks,contract:c('hearts'),declaringTeam:0});
+assert.equal(capotScore.capot,true);
+assert.equal(capotScore.raw[0]+capotScore.raw[1],252);
+
+const carryAward=scoreDeal({tricks:makeTricks([0,0,0,0,0,0,0,0]),contract:c('hearts'),declaringTeam:0,pendingPoints:tied.carry});
+assert.equal(carryAward.points[0],carryAward.rounded[0]+tied.carry[0]);

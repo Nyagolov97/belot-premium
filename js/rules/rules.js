@@ -19,6 +19,16 @@ export function rankPower(card, contract) {
     ? TRUMP_STRENGTH : NORMAL_STRENGTH;
   return order.indexOf(card.rank);
 }
+export function sortHand(hand, contract = { mode: "no" }) {
+  const suitOrder = new Map(SUITS.map((suit, index) => [suit, index]));
+  return [...hand].sort((a, b) => {
+    const suitDifference = suitOrder.get(a.suit) - suitOrder.get(b.suit);
+    if (suitDifference !== 0) return suitDifference;
+    // rankPower is low-to-high; display strongest card first.
+    return rankPower(b, contract) - rankPower(a, contract);
+  });
+}
+
 export function cardPoints(card, contract) {
   if (contract.mode === "no") return NORMAL_POINTS[card.rank] || 0;
   const isTrump = contract.mode === "all" || (contract.mode === "trump" && card.suit === contract.suit);
@@ -128,32 +138,53 @@ export function hasBelote(hand, contract) {
   return eligible.some(suit => hand.some(c=>c.suit===suit&&c.rank==="Q") && hand.some(c=>c.suit===suit&&c.rank==="K"));
 }
 
-export function roundToTens(raw, contract, teamIndex, bothRaw = null) {
-  // The reference specifies standard nearest-ten rounding and a special All-Trump tie rule.
+function roundTeamRaw(raw, mode, isHigher) {
   const remainder = raw % 10;
-  if (contract.mode === "all" && bothRaw && bothRaw[0] % 10 === 4 && bothRaw[1] % 10 === 4 && bothRaw[teamIndex] < bothRaw[1-teamIndex]) return Math.ceil(raw / 10);
-  return Math.round(raw / 10);
+  let threshold = 5;
+  if (mode === "trump") threshold = isHigher ? 7 : 6;
+  if (mode === "all") threshold = isHigher ? 5 : 4;
+  return Math.floor(raw / 10) + (remainder >= threshold ? 1 : 0);
 }
 
-export function scoreDeal({ tricks, contract, declaringTeam, multiplier=1, announcementPoints=[0,0], belotePoints=[0,0] }) {
-  const raw=[0,0];
-  for(const t of tricks) raw[t.winner%2]+=trickPoints(t.cards,contract);
-  if(tricks.length) raw[tricks[tricks.length-1].winner%2]+=10;
-  const capot=tricks.length===8&&tricks.every(t=>t.winner%2===tricks[0].winner%2);
-  if(capot)raw[tricks[0].winner%2]+=90;
-  for(let team=0;team<2;team++) raw[team]+=announcementPoints[team]+belotePoints[team];
-  if(contract.mode==="no") { raw[0]=(raw[0]- (capot&&tricks[0].winner%2===0?90:0))*2+(capot&&tricks[0].winner%2===0?90:0); raw[1]=(raw[1]-(capot&&tricks[0].winner%2===1?90:0))*2+(capot&&tricks[0].winner%2===1?90:0); }
-  const winner=raw[0]===raw[1]?null:raw[0]>raw[1]?0:1;
-  if(multiplier>1){
-    if(winner===null)return {raw,points:[0,0],carryToNextWinner:Math.round((raw[0]+raw[1])*multiplier/10),winner:null,capot};
-    return {raw,points:[winner===0?Math.round((raw[0]+raw[1])*multiplier/10):0,winner===1?Math.round((raw[0]+raw[1])*multiplier/10):0],carryToNextWinner:0,winner,capot};
+/** Standard Bulgarian Belot scoring, returned in recorded tens (e.g. 16, 26). */
+export function scoreDeal({ tricks, contract, declaringTeam, multiplier = 1, announcementPoints = [0,0], belotePoints = [0,0], pendingPoints = [0,0] }) {
+  if (!contract || ![0,1].includes(declaringTeam)) throw new Error("A contract and declaring team are required.");
+  if (!Array.isArray(tricks) || tricks.length !== 8) throw new Error("A completed Belot deal must contain exactly eight tricks.");
+  if (![1,2,4].includes(multiplier)) throw new Error("Multiplier must be 1, 2, or 4.");
+  const raw = [0,0];
+  for (const trick of tricks) {
+    if (!Array.isArray(trick.cards) || trick.cards.length !== 4 || ![0,1,2,3].includes(trick.winner)) throw new Error("Each trick must contain four cards and a valid winner.");
+    raw[trick.winner % 2] += trickPoints(trick.cards, contract);
   }
-  if(winner===null){
-    return {raw,points:[roundToTens(raw[0],contract,0,raw),roundToTens(raw[1],contract,1,raw)],carryToNextWinner:roundToTens(raw[declaringTeam],contract,declaringTeam,raw),winner:null,capot};
+  raw[tricks[7].winner % 2] += 10;
+  const capot = tricks.every(t => t.winner % 2 === tricks[0].winner % 2);
+  if (capot) raw[tricks[0].winner % 2] += 90;
+  if (contract.mode === "no") {
+    raw[0] = (raw[0] - (capot && tricks[0].winner % 2 === 0 ? 90 : 0)) * 2 + (capot && tricks[0].winner % 2 === 0 ? 90 : 0);
+    raw[1] = (raw[1] - (capot && tricks[0].winner % 2 === 1 ? 90 : 0)) * 2 + (capot && tricks[0].winner % 2 === 1 ? 90 : 0);
   }
-  if(winner===declaringTeam){
-    return {raw,points:[roundToTens(raw[0],contract,0,raw),roundToTens(raw[1],contract,1,raw)],carryToNextWinner:0,winner,capot};
+  // Premiums are added after the no-trump doubling and are not doubled themselves.
+  for (let team=0; team<2; team++) raw[team] += (announcementPoints[team]||0) + (belotePoints[team]||0);
+  const higherTeam = raw[0] === raw[1] ? null : (raw[0] > raw[1] ? 0 : 1);
+  const mode = contract.mode;
+  const rounded = raw.map((value, team) => roundTeamRaw(value, mode, higherTeam === null ? false : team === higherTeam));
+  const defender = 1 - declaringTeam;
+  const contractMade = raw[declaringTeam] > raw[defender];
+  const points = [0,0];
+  let carry = [0,0];
+  if (multiplier > 1) {
+    if (higherTeam === null) carry = rounded.map(x => x * multiplier);
+    else points[higherTeam] = (rounded[0] + rounded[1]) * multiplier;
+  } else if (higherTeam === null) {
+    points[defender] = rounded[defender];
+    carry[declaringTeam] = rounded[declaringTeam];
+  } else if (contractMade) {
+    points[0] = rounded[0]; points[1] = rounded[1];
+  } else {
+    points[defender] = rounded[0] + rounded[1];
   }
-  const total=raw[0]+raw[1];
-  return {raw,points:[winner===0?Math.round(total/10):0,winner===1?Math.round(total/10):0],carryToNextWinner:0,winner,capot};
+  // Carry from a tied previous deal is awarded to the winner of this deal.
+  if (higherTeam !== null) points[higherTeam] += (pendingPoints[0]||0) + (pendingPoints[1]||0);
+  const cardTotal = raw[0] + raw[1] - (announcementPoints[0]||0) - (announcementPoints[1]||0) - (belotePoints[0]||0) - (belotePoints[1]||0);
+  return { raw, rounded, points, carry, contractMade, winner: higherTeam, capot, multiplier, cardTotal, announcementPoints:[...announcementPoints], belotePoints:[...belotePoints] };
 }
