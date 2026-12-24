@@ -476,3 +476,11 @@ body{position:fixed;inset:0;touch-action:manipulation}
   .hand .card{height:66px;}
   .bidding-center{top:48%;}
 }
+
+/* v53: premium, readable end-of-deal score sheet with automatic next deal. */
+.deal-result-overlay{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:12px;background:rgba(3,13,9,.62);backdrop-filter:blur(5px);border-radius:inherit}
+.deal-result-overlay.hidden{display:none}
+.deal-result{width:min(92%,430px);max-height:92%;overflow:auto;padding:17px 18px 14px;border:1px solid #d7b96d;border-radius:15px;background:linear-gradient(155deg,#f8f1dc,#e7d9b4);color:#203329;box-shadow:0 16px 45px #0009;text-align:center}
+.result-heading{display:grid;gap:4px;margin-bottom:12px}.result-heading small{font:700 9px Arial;letter-spacing:.2em;color:#947039}.result-heading strong{font:800 clamp(15px,4vw,20px) Arial;letter-spacing:.04em}.result-heading span{font:700 10px Arial;color:#687365}
+.result-table{width:100%;border-collapse:collapse;font:600 12px Arial;text-align:center}.result-table th,.result-table td{padding:8px 6px;border-bottom:1px solid #bba879}.result-table thead th{font-size:11px;color:#87662d}.result-table tbody th{text-align:left;font-size:10px;letter-spacing:.04em}.result-table td{font-variant-numeric:tabular-nums}.result-table .result-total th,.result-table .result-total td{background:#d4b45e;color:#17281f;font-weight:800;border-bottom:0}.result-running-total{display:flex;justify-content:space-between;align-items:center;padding:11px 2px 7px;font:700 10px Arial;color:#53634f}.result-running-total strong{font-size:19px;color:#1c3025;font-variant-numeric:tabular-nums}.result-next{font:600 11px Arial;color:#58694e;margin:5px 0 10px}.result-next b{font-size:16px;color:#9a6e1e}.result-champion{margin:10px 0;font:800 14px Arial;color:#85601e}.result-next-button{min-width:145px;border:1px solid #a27a31;border-radius:999px;background:linear-gradient(135deg,#b88a31,#d7b45c);color:#fff9e9;font:700 12px Arial;padding:10px 20px;box-shadow:0 3px 8px #0002}
+@media(max-width:650px){.deal-result{width:min(94%,390px);padding:13px 12px 11px}.result-table th,.result-table td{padding:7px 4px}.result-table tbody th{font-size:9px}.result-running-total{padding-top:9px}}
