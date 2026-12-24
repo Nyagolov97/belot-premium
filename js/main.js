@@ -1,11 +1,12 @@
 import {dealInitial,dealSecondBatch,dealRemaining,shuffle,createDeck,nextSeat} from "./core/deck.js";
-import {CONTRACTS,legalCards,trickWinnerIndex,scoreDeal,sortHand,detectAnnouncements,resolveAnnouncements,hasBelote} from "./rules/rules.js";
+import {CONTRACTS,legalCards,trickWinnerIndex,scoreDeal,sortHand,detectAnnouncements,resolveAnnouncements,hasBelote,trickPoints} from "./rules/rules.js";
 import {chooseCard,chooseBid} from "./ai/bot.js";
 import {loadSettings,saveSettings} from "./settings.js";
 const $=id=>document.getElementById(id);
 const GAME_STORAGE_KEY = "belot-premium-current-game-v1";
 let state=loadSavedGame();
 let settings=loadSettings();
+let resultCountdownTimer=null;
 function loadSavedGame(){try{return JSON.parse(localStorage.getItem(GAME_STORAGE_KEY)||"null");}catch{return null;}}
 function saveGame(){try{if(state)localStorage.setItem(GAME_STORAGE_KEY,JSON.stringify(state));}catch{}}
 function showHome(){
@@ -42,6 +43,7 @@ $('doneSettings').addEventListener('click',closeSettings);
 $('settingsOverlay').addEventListener('click',event=>{if(event.target===$('settingsOverlay'))closeSettings();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('settingsOverlay').classList.contains('hidden'))closeSettings();});
 function start(){
+  if(resultCountdownTimer){clearInterval(resultCountdownTimer);resultCountdownTimer=null;}
   showGame();$("dealResultOverlay")?.classList.add("hidden");$("dealResultOverlay").innerHTML="";
   // The user cuts first; the player on the user's right deals. Each new dealer moves one seat right.
   const dealer=state?nextSeat(state.dealer):3;
@@ -256,8 +258,20 @@ function finish(){
   $("status").textContent=`Раздаването приключи: ${result.points[0]} : ${result.points[1]}. Общо: ${state.scores[0]} : ${state.scores[1]}.`;
   render();
   const resultPanel=$("dealResultOverlay");
-  resultPanel.innerHTML=`<div class="deal-result"><strong>РЕЗУЛТАТ ОТ РАЗДАВАНЕТО</strong><p>Сурови точки: ${result.raw[0]} : ${result.raw[1]}</p><p>Записани точки: ${result.points[0]} : ${result.points[1]}</p><p>Висящи точки: ${result.carry[0]} : ${result.carry[1]}</p><p><b>Общо за партията: ${state.scores[0]} : ${state.scores[1]}</b></p><button id="next">Следващо раздаване</button></div>`;
-  resultPanel.classList.remove("hidden");$("next").onclick=start;
+  const handPoints=[0,0],capotBonus=[0,0];
+  state.tricks.forEach((trick,index)=>{handPoints[trick.winner%2]+=trickPoints(trick.cards,state.contract);if(index===7)handPoints[trick.winner%2]+=10;});
+  if(result.capot)capotBonus[state.tricks[0].winner%2]+=90;
+  if(state.contract.mode==="no"){handPoints[0]*=2;handPoints[1]*=2;}
+  handPoints[0]+=capotBonus[0];handPoints[1]+=capotBonus[1];
+  const announcement=result.announcementPoints||[0,0],belote=result.belotePoints||[0,0];
+  const side=(i)=>i===0?"НИЕ":"ВИЕ";
+  const row=(label,a,b,extra="")=>`<tr class="${extra}"><th>${label}</th><td>${a}</td><td>${b}</td></tr>`;
+  const finalWinner=state.scores[0]>=151||state.scores[1]>=151;
+  const winnerLabel=state.scores[0]>=151?"НИЕ":"ВИЕ";
+  resultPanel.innerHTML=`<div class="deal-result"><div class="result-heading"><small>BELOT PREMIUM</small><strong>${state.contract.label.toUpperCase()} (${state.declaringTeam===0?"НИЕ":"ВИЕ"})</strong><span>${result.contractMade?"ДОГОВОРЪТ Е ИЗПЪЛНЕН":"ДОГОВОРЪТ Е ВЪТРЕ"}${result.multiplier>1?` · ${result.multiplier}×`:""}</span></div><table class="result-table"><thead><tr><th></th><th>НИЕ</th><th>ВИЕ</th></tr></thead><tbody>${row("БЕЛОТИ",belote[0],belote[1])}${row("ОБЯВЯВАНЕ",announcement[0],announcement[1])}${row("ОТ РЪЦЕТЕ",handPoints[0],handPoints[1])}${row("СБОР",result.raw[0],result.raw[1])}${row("ИЗХОД",result.contractMade?(state.declaringTeam===0?"ИЗПЪЛНЕН":"ВЪТРЕ"):(state.declaringTeam===0?"ВЪТРЕ":"ИЗПЪЛНЕН"),result.contractMade?(state.declaringTeam===1?"ИЗПЪЛНЕН":"ВЪТРЕ"):(state.declaringTeam===1?"ВЪТРЕ":"ИЗПЪЛНЕН"))}${row("РЕЗУЛТАТ",result.points[0],result.points[1],"result-total")}</tbody></table><div class="result-running-total"><span>ОБЩО ЗА ПАРТИЯТА</span><strong>${state.scores[0]} : ${state.scores[1]}</strong></div>${finalWinner?`<div class="result-champion">Победител: ${winnerLabel} · 151 точки</div>`:`<div class="result-next">Следващо раздаване след <b id="resultCountdown">4</b> сек.</div>`}<button id="next" class="result-next-button">${finalWinner?"Нова игра":"Продължи"}</button></div>`;
+  resultPanel.classList.remove("hidden");
+  let seconds=4;const nextButton=$("next");nextButton.onclick=()=>{if(resultCountdownTimer){clearInterval(resultCountdownTimer);resultCountdownTimer=null;}if(finalWinner){state=null;start();}else start();};
+  if(!finalWinner){resultCountdownTimer=setInterval(()=>{seconds--;const counter=$("resultCountdown");if(counter)counter.textContent=String(Math.max(0,seconds));if(seconds<=0){clearInterval(resultCountdownTimer);resultCountdownTimer=null;if(state?.phase==="finished")start();}},1000);}
 }
 function addHistory(message){/* Подробната история на хода не се показва в интерфейса. */}
 function renderBiddingLog(){
