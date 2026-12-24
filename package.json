@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "npm run test:rules && npm run test:e2e",
-    "test:rules": "node js/rules/rules.test.mjs",
+    "test:rules": "node js/rules/rules.test.mjs && node js/rules/auction.test.mjs && node js/core/game-state.test.mjs && node js/ai/self-play.test.mjs && node js/settings.test.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
