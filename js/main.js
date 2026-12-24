@@ -1,6 +1,8 @@
 import {dealInitial,dealSecondBatch,dealRemaining,shuffle,createDeck,nextSeat} from "./core/deck.js";
 import {CONTRACTS,legalCards,trickWinnerIndex,scoreDeal,sortHand,detectAnnouncements,resolveAnnouncements,hasBelote,trickPoints} from "./rules/rules.js";
-import {chooseCard,chooseBid} from "./ai/bot.js";
+import {chooseCard,chooseBid,chooseCounter} from "./ai/bot.js";
+import {beginContraResponse,resolveContraResponse,shouldCloseAuction} from "./rules/auction.js";
+import {recoverInterruptedTrick} from "./core/game-state.js";
 import {loadSettings,saveSettings} from "./settings.js";
 const $=id=>document.getElementById(id);
 const GAME_STORAGE_KEY = "belot-premium-current-game-v1";
@@ -24,6 +26,7 @@ function showGame(){ $('homeScreen').classList.add('hidden');$('gameScreen').cla
 const settingControls={
   sound:$('settingSound'), music:$('settingMusic'),
   useHaveCall:$('settingHave'),
+  forbidAllTrumpAfterContra:$('settingNoRunContra'),
   difficulty:$('settingDifficulty')
 };
 function syncSettingsToUI(){
@@ -32,7 +35,7 @@ function syncSettingsToUI(){
 }
 function openSettings(){syncSettingsToUI();$('settingsOverlay').classList.remove('hidden');$('closeSettings').focus();}
 function closeSettings(){$('settingsOverlay').classList.add('hidden');const target=$('gameScreen').classList.contains('hidden') ? $('homeSettings') : $('settingsButton');target.focus();}
-function updateSetting(key,value){settings={...settings,[key]:value};saveSettings(settings);$('settingsSaved').textContent='Настройките са запазени.';}
+function updateSetting(key,value){settings={...settings,[key]:value};saveSettings(settings);$('settingsSaved').textContent='Настройките са запазени.';if(key==="forbidAllTrumpAfterContra"&&state)render();}
 for(const [key,control] of Object.entries(settingControls)){
   control.addEventListener('change',()=>updateSetting(key,control.type==='checkbox'?control.checked:control.value));
 }
@@ -104,9 +107,19 @@ function animateAdditionalDeal(){
 }
 function playerName(player){return ["Ти","Ляв противник","Партньор","Десен противник"][player];}
 function recordBid(player,contract){const label=contract?.label||"Пас";if(contract)clearSpeechQueue();state.biddingHistory??=[];state.biddingHistory.push({player,contract:label,at:Date.now()});renderBiddingLog();speakCall(label);}
-function bid(contract){if(state.phase!=="bidding"||state.bidder!==0)return;if(contract){if(state.contract&&contract.order<=state.contract.order)return;state.contract=contract;state.contractCaller=0;state.declaringTeam=0;state.passes=0;}else state.passes++;recordBid(0,contract);advanceBid();}
+function resumeAuctionAfterOvercall(player,contract){
+  const result=resolveContraResponse(state,"overcall",player,{contract,forbidOvercall:settings.forbidAllTrumpAfterContra});
+  if(!result.accepted)return false;
+  state=result.state;recordBid(player,contract);render();if(state.bidder!==0)setTimeout(botBid,1300);
+  return true;
+}
+function bid(contract){
+  const counterOvercall=state.phase==="counter"&&state.counterStage==="recontra"&&state.counterTurn===0;
+  if(counterOvercall){if(contract)resumeAuctionAfterOvercall(0,contract);return;}
+  if(state.phase!=="bidding"||state.bidder!==0)return;
+  if(contract){if(state.contract&&contract.order<=state.contract.order)return;state.contract=contract;state.contractCaller=0;state.declaringTeam=0;state.passes=0;}else state.passes++;recordBid(0,contract);advanceBid();}
 function advanceBid(){
-  if(state.passes>=3){
+  if(shouldCloseAuction(state.passes,!!state.contract)){
     if(!state.contract){$("status").textContent="Всички пасуваха. Раздаването се повтаря.";setTimeout(start,1100);return;}
     // Contra is available only during the auction, before a player passes.
     startPlayAfterAuction();return;
@@ -116,25 +129,17 @@ function advanceBid(){
 function botBid(){
   if(state.phase!=="bidding")return;
   const player=state.bidder;
-  if(state.contract&&player%2!==state.declaringTeam&&Math.random()<.12){startContra(player);return;}
+  if(state.contract&&player%2!==state.declaringTeam){
+    const counterDecision=chooseCounter(state.hands[player],state.contract,"offer-contra",{difficulty:settings.difficulty});
+    if(counterDecision==="contra"){startContra(player);return;}
+  }
   const pick=chooseBid(state.hands[player],CONTRACTS,state.contract);
   if(pick){state.contract=pick;state.contractCaller=player;state.declaringTeam=player%2;state.passes=0;}else state.passes++;
   recordBid(player,pick);advanceBid();
 }
-function nextPlayerInTeam(after,team){
-  for(let step=1;step<=4;step++){let p=after;for(let n=0;n<step;n++)p=nextSeat(p);if(p%2===team)return p;}
-  return after;
-}
-function beginCounter(){
-  clearSpeechQueue();state.phase="counter";state.counterStage="contra";state.counterResponses=0;
-  state.counterTurn=nextPlayerInTeam(state.contractCaller,1-state.declaringTeam);
-  render();
-  if(state.counterTurn!==0)setTimeout(botCounter,1500);
-}
 function startContra(player){
   if(!state.contract||!Number.isInteger(state.declaringTeam)||player%2===state.declaringTeam)return false;
-  clearSpeechQueue();state.phase="counter";state.counterStage="recontra";state.multiplier=2;state.counterResponses=0;
-  state.counterTurn=nextPlayerInTeam(player,state.declaringTeam);
+  clearSpeechQueue();state=beginContraResponse(state,player);
   showCallout("Контра","counter",player);render();
   if(state.counterTurn!==0)setTimeout(botCounter,1500);
   return true;
@@ -144,28 +149,31 @@ function counterBid(action){
   if(state.phase!=="counter"||state.counterTurn!==0)return;
   resolveCounterAction(action,0);
 }
-function resolveCounterAction(action,player){
-  if(state.counterStage==="contra"){
-    if(action==="contra"){
-      state.multiplier=2;state.counterStage="recontra";state.counterResponses=0;
-      state.counterTurn=nextPlayerInTeam(player,state.declaringTeam);
-      showCallout("Контра","counter",player);render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;
-    }
-    // Counter-stage passes are automatic responses, not fresh auction announcements.
-    state.counterResponses=(state.counterResponses||0)+1;
-    if(state.counterResponses<2){state.counterTurn=nextPlayerInTeam(player,1-state.declaringTeam);render();if(state.counterTurn!==0)setTimeout(botCounter,1500);return;}
-    startPlayAfterAuction();return;
-  }
-  if(state.counterStage==="recontra"&&action==="recontra"){state.multiplier=4;showCallout("Реконтра","counter",player);}
+function resolveCounterAction(action,player,overcallContract=null){
+  const result=resolveContraResponse(state,action,player,{
+    contract:overcallContract,
+    forbidOvercall:settings.forbidAllTrumpAfterContra
+  });
+  if(!result.accepted)return false;
+  state=result.state;
+  if(action==="recontra")showCallout("Реконтра","counter",player);
+  if(action==="overcall")recordBid(player,overcallContract);
+  if(action==="overcall"){render();if(state.bidder!==0)setTimeout(botBid,1300);return true;}
   // A pass during recontra is intentionally silent; avoid the extra spoken "Пас".
   startPlayAfterAuction();
+  return true;
 }
 function botCounter(){
   if(state.phase!=="counter"||state.counterTurn===0)return;
   const player=state.counterTurn;
-  const action=state.counterStage==="contra"
-    ?(Math.random()<.24?"contra":"pass")
-    :(Math.random()<.18?"recontra":"pass");
+  if(state.counterStage==="recontra"&&!settings.forbidAllTrumpAfterContra){
+    const overcall=chooseBid(state.hands[player],CONTRACTS,state.contract);
+    if(overcall){resolveCounterAction("overcall",player,overcall);return;}
+  }
+  const action=chooseCounter(state.hands[player],state.contract,"recontra",{
+    difficulty:settings.difficulty,
+    forbidOvercall:settings.forbidAllTrumpAfterContra
+  });
   resolveCounterAction(action,player);
 }
 function startPlayAfterAuction(){
@@ -324,8 +332,8 @@ const myAuctionTurn=(state.phase==="bidding"&&state.bidder===0)||(state.phase===
 if(state.phase==="cutting"){ $("status").textContent=state.cutter===0?"Ти цепиш картите.":`${playerName(state.cutter)} цепи картите…`; }
 else if(myAuctionTurn){
   const inAuction=state.phase==="bidding";
-  $("status").textContent=inAuction?"Твой ред за наддаване.":state.counterStage==="contra"?"Имаш възможност за контра.":"Имаш възможност за реконтра.";
-  CONTRACTS.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;b.disabled=!inAuction||!!state.contract&&c.order<=state.contract.order;b.title=b.disabled?"Договорът не е достъпен в този момент.":"Избери този договор.";b.onclick=()=>bid(c);box.append(b);});
+  $("status").textContent=inAuction?"Твой ред за наддаване.":"Имаш възможност за реконтра.";
+  CONTRACTS.forEach(c=>{const b=document.createElement("button");b.textContent=c.label;const mayOvercall=state.phase==="counter"&&state.counterStage==="recontra"&&!settings.forbidAllTrumpAfterContra;b.disabled=(!inAuction&&!mayOvercall)||!!state.contract&&c.order<=state.contract.order;b.title=b.disabled?"Договорът не е достъпен в този момент.":"Избери този договор.";b.onclick=()=>bid(c);box.append(b);});
   const contra=document.createElement("button");contra.textContent="Контра";contra.className="bid-secondary";
   const canContra=inAuction&&!!state.contract&&0%2!==state.declaringTeam;
   contra.disabled=!canContra;contra.onclick=()=>counterBid("contra");box.append(contra);
@@ -340,7 +348,18 @@ else if(state.phase==="finished"){$("turnActions").classList.add("hidden");}}
 function cardEl(c){const el=document.createElement("div");el.className="card"+(["♥","♦"].includes(c.suit)?" red":"");el.innerHTML=`<span>${c.rank}</span><span class="suit">${c.suit}</span>`;return el;}
 $("cutButton")?.addEventListener("click",cutDeck);
 $("homeNewGame").addEventListener("click",()=>{state=null;start();});
-$("continueGame").addEventListener("click",()=>{const saved=loadSavedGame();if(!saved)return;state=saved;state.contractCaller??=null;state.cutter??=0;state.biddingHistory??=[];state.initialHands??=state.hands.map(hand=>[...hand]);state.counterStage??=null;state.declaredAnnouncements??=[[],[],[],[]];state.belotePlayers??=[];state.belote??=[0,0];showGame();render();if(state.phase==="bidding"&&state.bidder!==0)setTimeout(botBid,2000);else if(state.phase==="counter"&&state.counterTurn!==0)setTimeout(botCounter,1500);else if(state.phase==="play"&&state.turn!==0)setTimeout(botPlay,850);});
+$("continueGame").addEventListener("click",()=>{
+  const saved=loadSavedGame();if(!saved)return;state=saved;
+  state.contractCaller??=null;state.cutter??=0;state.biddingHistory??=[];
+  state.initialHands??=state.hands.map(hand=>[...hand]);state.counterStage??=null;
+  state.declaredAnnouncements??=[[],[],[],[]];state.belotePlayers??=[];state.belote??=[0,0];
+  const recovery=recoverInterruptedTrick(state);state=recovery.state;
+  showGame();render();
+  if(recovery.recovered){if(state.tricks.length===8)finish();else if(state.turn!==0)setTimeout(botPlay,850);return;}
+  if(state.phase==="bidding"&&state.bidder!==0)setTimeout(botBid,2000);
+  else if(state.phase==="counter"&&state.counterTurn!==0)setTimeout(botCounter,1500);
+  else if(state.phase==="play"&&state.turn!==0)setTimeout(botPlay,850);
+});
 $("multiplayerButton").addEventListener("click",()=>alert("Мултиплейър режимът ще бъде добавен в следваща версия."));
 $("mainMenuButton").addEventListener("click",showHome);
 showHome();
