@@ -95,14 +95,46 @@ assert.equal(quadEight.some(a=>a.type==='quad'),false);
 assert.equal(detectAnnouncements(['♣','♦','♥','♠'].map(s=>card('J',s))).find(a=>a.type==='quad').points,200);
 console.log('Quad announcement exclusions passed.');
 
-import { chooseCard, chooseBid } from '../ai/bot.js';
+import { chooseCard, chooseBid, chooseCounter, countUnseenHigherCards, inferVoidSuits, sampleHiddenDeals } from '../ai/bot.js';
 const aiContract=c('hearts');
+// Hidden-deal sampling must respect only publicly proven void suits and never duplicate known cards.
+const publicTrick=[
+  {player:0,card:card("A","♥")},
+  {player:1,card:card("7","♠")},
+  {player:2,card:card("8","♥")},
+  {player:3,card:card("9","♥")}
+];
+const knownPlayed=new Set(publicTrick.map(item=>item.card.id));
+const hiddenOwnHand=fullDeck.filter(item=>!knownPlayed.has(item.id)).slice(0,7);
+const voidMemory=inferVoidSuits([{cards:publicTrick}],[]);
+assert.equal(voidMemory[1].has("♥"),true);
+const sampledWorlds=sampleHiddenDeals(hiddenOwnHand,publicTrick,0,voidMemory,{attempts:1000,maxWorlds:12});
+assert(sampledWorlds.length>0,"A legal public history should produce plausible hidden deals.");
+for(const world of sampledWorlds){
+  assert.equal(world[0].length,0);
+  assert.equal(world[1].length,7);
+  assert.equal(world[2].length,7);
+  assert.equal(world[3].length,7);
+  assert.equal(world[1].some(item=>item.suit==="♥"),false,"A publicly void player cannot receive that suit.");
+  const ids=[...hiddenOwnHand,...publicTrick.map(item=>item.card),...world.flat()].map(item=>item.id);
+  assert.equal(new Set(ids).size,32,"Sampled deal must contain each card exactly once.");
+}
+// Unseen higher-card counting must subtract only higher cards actually known, not every high card.
+assert.equal(countUnseenHigherCards(card("A","♣"),[],[],c("no")),0);
+assert.equal(countUnseenHigherCards(card("7","♣"),[card("A","♣")],[],c("no")),6);
+assert.equal(countUnseenHigherCards(card("7","♥"),[card("J","♥")],[{player:1,card:card("9","♥")}],c("hearts")),5);
 const aiHand=[card('7','♣'),card('8','♣'),card('A','♦'),card('Q','♥'),card('K','♥')];
 const aiLead=chooseCard(aiHand,[],aiContract,{player:1,difficulty:'expert'});
 assert(aiHand.some(x=>x.id===aiLead.id),'AI must select a card from its hand.');
 const bidChoice=chooseBid([card('J','♥'),card('9','♥'),card('A','♥'),card('K','♥'),card('Q','♥')],CONTRACTS);
 assert(bidChoice&&bidChoice.mode==='trump','AI should recognize a strong five-card trump holding.');
 console.log('AI decision tests passed.');
+// When the partner is currently winning, load points without overtaking when legal.
+const partnerLoadHand=[card("10","♣"),card("7","♣"),card("7","♦")];
+const partnerLoadTrick=[{player:0,card:card("A","♣")},{player:1,card:card("8","♣")}];
+const partnerLoadChoice=chooseCard(partnerLoadHand,partnerLoadTrick,c("no"),{player:2,difficulty:"expert"});
+assert.equal(partnerLoadChoice.rank,"10");
+
 
 
 assert.deepEqual([0,1,2,3].map(nextSeat),[3,0,1,2], 'Seat order must move counterclockwise: bottom → right → top → left.');
@@ -113,3 +145,38 @@ for(let dealer=0;dealer<4;dealer++){
   assert.deepEqual(complete.map(hand=>hand.length),[8,8,8,8]);
 }
 console.log('Counterclockwise seat and deal rotation tests passed.');
+
+
+// Counter decisions are contract-aware and deterministic at each difficulty.
+const counterStrongTrump=[card("J","♥"),card("9","♥"),card("A","♥"),card("10","♣"),card("A","♦")];
+assert.equal(chooseCounter(counterStrongTrump,c("hearts"),"offer-contra",{difficulty:"expert"}),"contra");
+assert.equal(chooseCounter([card("7","♣"),card("8","♦"),card("Q","♠"),card("K","♣"),card("8","♥")],c("hearts"),"offer-contra",{difficulty:"expert"}),"pass");
+assert(["pass","recontra"].includes(chooseCounter(counterStrongTrump,c("hearts"),"recontra",{difficulty:"expert"})));
+assert.equal(chooseCounter(counterStrongTrump,c("hearts"),"unknown",{}),"pass");
+console.log("Counter AI tests passed.");
+
+// Counter AI should distinguish contract types and difficulty without accessing hidden hands.
+const strongAllTrump=[card("J","♣"),card("J","♦"),card("J","♥"),card("J","♠"),card("9","♣")];
+assert.equal(chooseCounter(strongAllTrump,c("all"),"offer-contra",{difficulty:"expert"}),"contra");
+const weakNoTrump=[card("7","♣"),card("8","♦"),card("Q","♠"),card("K","♣"),card("8","♥")];
+assert.equal(chooseCounter(weakNoTrump,c("no"),"offer-contra",{difficulty:"expert"}),"pass");
+console.log("Contract-type counter evaluation tests passed.");
+
+// Fuzz the AI's legality against random partial tricks and every contract family.
+for(let trial=0;trial<500;trial++) {
+  const shuffled=[...fullDeck].sort(()=>Math.random()-.5);
+  const hands=[0,1,2,3].map(player=>shuffled.slice(player*8,(player+1)*8));
+  const contract=CONTRACTS[trial%CONTRACTS.length];
+  const trickLength=trial%4;
+  const randomTrick=[];
+  for(let player=0;player<trickLength;player++) {
+    const legal=legalCards(hands[player],randomTrick,contract,player);
+    const selected=legal[Math.floor(Math.random()*legal.length)];
+    randomTrick.push({player,card:selected});
+    hands[player]=hands[player].filter(item=>item.id!==selected.id);
+  }
+  const player=trickLength;
+  const choice=chooseCard(hands[player],randomTrick,contract,{player,difficulty:"expert",tricks:[]});
+  assert(legalCards(hands[player],randomTrick,contract,player).some(item=>item.id===choice.id),`AI returned an illegal card on trial ${trial}`);
+}
+console.log("AI legality fuzz tests passed (500 random positions).");
