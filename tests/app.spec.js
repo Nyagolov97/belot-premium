@@ -2,6 +2,18 @@ import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => { await page.goto('/'); });
 
+async function getAppAsset(page, assetPath) {
+  const isJs = assetPath.endsWith('.js');
+  const selector = isJs ? 'script[type="module"]' : 'link[rel="stylesheet"]';
+  const attribute = isJs ? 'src' : 'href';
+  const assetUrl = await page.locator(selector).getAttribute(attribute);
+  const url = new URL(assetUrl, page.url());
+  expect(url.pathname).toBe(assetPath);
+  const response = await page.request.get(url.toString());
+  expect(response.ok()).toBeTruthy();
+  return response.text();
+}
+
 test('home screen loads without runtime errors', async ({ page }) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await expect(page.locator('#homeScreen')).toBeVisible();
@@ -44,7 +56,7 @@ test('main menu returns from game to home', async ({ page }) => {
 
 test('bidding announcement log is rendered only while an auction announcement is active', async ({ page }) => {
   await page.locator('#homeNewGame').click();
-  const main=await page.request.get('/js/main.js?v=66'); const js=await main.text();
+  const js = await getAppAsset(page, '/js/main.js');
   expect(js).toContain('function renderBiddingLog()');
   expect(js).toContain('state?.phase==="bidding"?state?.biddingHistory?.at(-1):null');
   expect(js).toContain('log.classList.toggle("hidden",!latest)');
@@ -68,9 +80,13 @@ test('hand sorting groups suits and puts strongest card at the right of each sui
   expect(result).toEqual(['10♣','A♣','A♦','9♥','J♥','7♠']);
 });
 
-test('game uses the current cache-busted script and stylesheet versions', async ({ page }) => {
-  await expect(page.locator('script[src*="main.js?v=66"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="stylesheet"][href*="main.css?v=66"]')).toHaveCount(1);
+test('game uses matching cache-busted script and stylesheet versions', async ({ page }) => {
+  const scriptUrl = new URL(await page.locator('script[type="module"]').getAttribute('src'), page.url());
+  const styleUrl = new URL(await page.locator('link[rel="stylesheet"]').getAttribute('href'), page.url());
+  expect(scriptUrl.pathname).toBe('/js/main.js');
+  expect(styleUrl.pathname).toBe('/css/main.css');
+  expect(scriptUrl.searchParams.get('v')).toBeTruthy();
+  expect(styleUrl.searchParams.get('v')).toBe(scriptUrl.searchParams.get('v'));
 });
 
 test('contract chooser stays hidden during computer bidding and the bidder label exists', async ({ page }) => {
@@ -92,50 +108,64 @@ test('deal result and turn status are outside/inside their intended areas', asyn
   await expect(page.locator('#dealResultOverlay').locator('xpath=..')).toHaveClass(/felt/);
 });
 
-test('belote callout is triggered only when the king or queen of the contract suit is played', async ({ page }) => {
-  const source=await page.locator('script[type="module"]').getAttribute('src'); expect(source).toContain('v=66');
-  const main=await page.request.get('/js/main.js?v=66'),js=await main.text();
-  expect(js).toContain('function announceBelote(player,card)');
-  expect(js).toContain('["Q","K"].includes(card.rank)');
-  expect(js).toContain('showCallout("Белот","belote",player)');
+test('belote callout is restricted to a valid king/queen belote in the contract', async ({ page }) => {
+  const js = await getAppAsset(page, '/js/main.js');
+  const start = js.indexOf('function announceBelote(player,card)');
+  expect(start).toBeGreaterThanOrEqual(0);
+  const end = js.indexOf('let calloutTimer', start);
+  const implementation = js.slice(start, end);
+  expect(implementation).toContain('state.contract.mode==="no"');
+  expect(implementation).toContain('["Q","K"].includes(card.rank)');
+  expect(implementation).toContain('state.contract.mode==="all"');
+  expect(implementation).toContain('card.suit===state.contract.suit');
+  expect(implementation).toContain('hasPair');
+  expect(implementation).toContain('showCallout("Белот","belote",player)');
 });
 
 test('announcement collection is restricted to the first trick', async ({ page }) => {
-  const main=await page.request.get('/js/main.js?v=66'),js=await main.text();
-  expect(js).toContain('state.tricks.length!==0)return'); expect(js).toContain('state.declaredAnnouncements');
+  const js = await getAppAsset(page, '/js/main.js');
+  expect(js).toContain('state.tricks.length!==0)return');
+  expect(js).toContain('state.declaredAnnouncements');
 });
 
 test('auction panel includes contract, contra and recontra controls together', async ({ page }) => {
-  const main=await page.request.get('/js/main.js?v=66'),js=await main.text();
+  const js = await getAppAsset(page, '/js/main.js');
   for(const phrase of ['const contra=document.createElement("button")','const recontra=document.createElement("button")','const myAuctionTurn=','const canContra=','const canRecontra=','startContra(0)']) expect(js).toContain(phrase);
 });
 
 test('contra and recontra use visible callouts and stale speech is cleared at auction transitions', async ({ page }) => {
-  const main=await page.request.get('/js/main.js?v=66'),js=await main.text();
+  const js = await getAppAsset(page, '/js/main.js');
   for(const phrase of ['showCallout("Контра","counter",player)','showCallout("Реконтра","counter",player)','function clearSpeechQueue()','if(contract)clearSpeechQueue()']) expect(js).toContain(phrase);
 });
 
 test('side opponents use horizontal card backs', async ({ page }) => {
-  const css=await page.request.get('/css/main.css?v=66'),text=await css.text();
-  expect(text).toContain('.seat-left .back-hand,.seat-right .back-hand{flex-direction:row');
+  const css = await getAppAsset(page, '/css/main.css');
+  expect(css).toContain('.seat-left .back-hand,.seat-right .back-hand{flex-direction:row');
 });
 
 test('contra is only available during auction before pass; no extra counter phase after pass', async ({ page }) => {
-  const main=await page.request.get('/js/main.js?v=66'),js=await main.text();
+  const js = await getAppAsset(page, '/js/main.js');
   expect(js).toContain('Contra is available only during the auction, before a player passes.');
-  expect(js).toContain('startPlayAfterAuction();return;'); expect(js).not.toContain('beginCounter();return;');
+  expect(js).toContain('startPlayAfterAuction();return;');
+  expect(js).not.toContain('beginCounter();return;');
 });
 
 test('restored mobile hand layout has no fan rotation and keeps readable cards', async ({ page }) => {
-  const css=await page.request.get('/css/main.css?v=66'),text=await css.text();
-  expect(text).toContain('.hand .card{width:clamp(40px,11.5vw,49px);height:72px');
-  expect(text).not.toContain('.hand .card:nth-child(1){transform:rotate(-15deg)');
-  expect(text).not.toContain('.hand .card:nth-child(5){transform:rotate(15deg)');
+  const css = await getAppAsset(page, '/css/main.css');
+  expect(css).toContain('.hand .card{width:clamp(40px,11.5vw,49px);height:72px');
+  expect(css).not.toContain('.hand .card:nth-child(1){transform:rotate(-15deg)');
+  expect(css).not.toContain('.hand .card:nth-child(5){transform:rotate(15deg)');
   // Mobile card backs use the shared .back-hand .back rule, not a seat-top override.
-  expect(text).toContain('.back-hand .back{width:14px;height:21px}');
+  expect(css).toContain('.back-hand .back{width:14px;height:21px}');
 });
 
-test('dealer, auction and first lead rotate counterclockwise from the right-hand seat', async ({ page }) => {
-  const source=await page.request.get('/js/main.js?v=66'),js=await source.text();
-  for(const phrase of ['const dealer=state?nextSeat(state.dealer):3;','bidder:nextSeat(dealer)','state.phase="play";state.turn=nextSeat(state.dealer);','state.bidder=nextSeat(state.bidder)','state.turn=nextSeat(player);render();']) expect(js).toContain(phrase);
+test('dealer, first bidder and first lead rotate counterclockwise from the right-hand seat', async ({ page }) => {
+  const js = await getAppAsset(page, '/js/main.js');
+  for (const phrase of [
+    'const dealer=state?nextSeat(state.dealer):3;',
+    'createNextDealState(state||{scores:[0,0],pending:[0,0],round:0},{...d},dealer,nextSeat(dealer))',
+    'state.bidder=nextSeat(state.bidder)',
+    'state.phase="play";state.turn=nextSeat(state.dealer);',
+    'state.turn=nextSeat(player);render();'
+  ]) expect(js).toContain(phrase);
 });
