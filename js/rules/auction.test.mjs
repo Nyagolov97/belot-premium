@@ -67,7 +67,6 @@ assert.equal(wrongTurn.accepted, false);
 assert.equal(wrongTurn.reason, "not-your-counter-turn");
 assert.throws(() => beginContraResponse(base, 2), /defending team/);
 
-
 // Exercise every seat/team combination so counterclockwise response order cannot regress.
 for (const declaringTeam of [0, 1]) {
   for (const contraPlayer of [0, 1, 2, 3]) {
@@ -89,26 +88,27 @@ const firstCycle = resolveContraResponse(beginContraResponse(base, 1), "overcall
   contract: contract("spades"), forbidOvercall: false
 });
 assert.equal(firstCycle.accepted, true);
-assert.equal(firstCycle.state.bidder, 1);
+assert.equal(firstCycle.state.bidder, 3);
 assert.equal(firstCycle.state.declaringTeam, 0);
 
+// Seat 1 announces the next contra; counterclockwise order gives seat 0 the response.
 const secondContra = beginContraResponse(firstCycle.state, 1);
-assert.equal(secondContra.counterTurn, 2, "The declaring team must receive the next response.");
+assert.equal(secondContra.counterTurn, 0, "The declaring team must receive the next response.");
 assert.equal(secondContra.multiplier, 2);
-const secondCycle = resolveContraResponse(secondContra, "overcall", 2, {
+const secondCycle = resolveContraResponse(secondContra, "overcall", 0, {
   contract: contract("no"), forbidOvercall: false
 });
 assert.equal(secondCycle.accepted, true);
 assert.equal(secondCycle.state.phase, "bidding");
 assert.equal(secondCycle.state.contract.id, "no");
-assert.equal(secondCycle.state.contractCaller, 2);
+assert.equal(secondCycle.state.contractCaller, 0);
 assert.equal(secondCycle.state.declaringTeam, 0);
 assert.equal(secondCycle.state.multiplier, 1);
 assert.equal(secondCycle.state.bidder, 3);
 assert.equal(secondCycle.state.passes, 0);
 
 /* A player who did not receive the response turn cannot answer the contra. */
-const ownTeamResponse = resolveContraResponse(secondContra, "overcall", 1, {
+const ownTeamResponse = resolveContraResponse(secondContra, "overcall", 2, {
   contract: contract("all"), forbidOvercall: false
 });
 assert.equal(ownTeamResponse.accepted, false);
