@@ -86,7 +86,8 @@ export function trickPoints(trick, contract) {
   return trick.reduce((sum, item) => sum + cardPoints(item.card, contract), 0);
 }
 
-export function detectAnnouncements(hand) {
+export function detectAnnouncements(hand, contract = null) {
+  if (contract?.mode === "no") return [];
   const sequences = [];
   for (const suit of SUITS) {
     const ranks = hand.filter(c => c.suit === suit).map(c => ANNOUNCE_RANKS.indexOf(c.rank)).sort((a,b) => a-b);
@@ -154,6 +155,8 @@ export function scoreDeal({ tricks, contract, declaringTeam, multiplier = 1, ann
   if (!contract || ![0,1].includes(declaringTeam)) throw new Error("A contract and declaring team are required.");
   if (!Array.isArray(tricks) || tricks.length !== 8) throw new Error("A completed Belot deal must contain exactly eight tricks.");
   if (![1,2,4].includes(multiplier)) throw new Error("Multiplier must be 1, 2, or 4.");
+  const effectiveAnnouncementPoints = contract.mode === "no" ? [0,0] : announcementPoints;
+  const effectiveBelotePoints = contract.mode === "no" ? [0,0] : belotePoints;
   const raw = [0,0];
   for (const trick of tricks) {
     if (!Array.isArray(trick.cards) || trick.cards.length !== 4 || ![0,1,2,3].includes(trick.winner)) throw new Error("Each trick must contain four cards and a valid winner.");
@@ -167,7 +170,7 @@ export function scoreDeal({ tricks, contract, declaringTeam, multiplier = 1, ann
     raw[1] = (raw[1] - (capot && tricks[0].winner % 2 === 1 ? 90 : 0)) * 2 + (capot && tricks[0].winner % 2 === 1 ? 90 : 0);
   }
   // Premiums are added after the no-trump doubling and are not doubled themselves.
-  for (let team=0; team<2; team++) raw[team] += (announcementPoints[team]||0) + (belotePoints[team]||0);
+  for (let team=0; team<2; team++) raw[team] += (effectiveAnnouncementPoints[team]||0) + (effectiveBelotePoints[team]||0);
   const higherTeam = raw[0] === raw[1] ? null : (raw[0] > raw[1] ? 0 : 1);
   const mode = contract.mode;
   const rounded = raw.map((value, team) => roundTeamRaw(value, mode, higherTeam === null ? false : team === higherTeam));
@@ -188,6 +191,6 @@ export function scoreDeal({ tricks, contract, declaringTeam, multiplier = 1, ann
   }
   // Carry from a tied previous deal is awarded to the winner of this deal.
   if (higherTeam !== null) points[higherTeam] += (pendingPoints[0]||0) + (pendingPoints[1]||0);
-  const cardTotal = raw[0] + raw[1] - (announcementPoints[0]||0) - (announcementPoints[1]||0) - (belotePoints[0]||0) - (belotePoints[1]||0);
-  return { raw, rounded, points, carry, contractMade, winner: higherTeam, capot, multiplier, cardTotal, announcementPoints:[...announcementPoints], belotePoints:[...belotePoints] };
+  const cardTotal = raw[0] + raw[1] - effectiveAnnouncementPoints[0] - effectiveAnnouncementPoints[1] - effectiveBelotePoints[0] - effectiveBelotePoints[1];
+  return { raw, rounded, points, carry, contractMade, winner: higherTeam, capot, multiplier, cardTotal, announcementPoints:[...effectiveAnnouncementPoints], belotePoints:[...effectiveBelotePoints] };
 }

@@ -180,3 +180,16 @@ for(let trial=0;trial<500;trial++) {
   assert(legalCards(hands[player],randomTrick,contract,player).some(item=>item.id===choice.id),`AI returned an illegal card on trial ${trial}`);
 }
 console.log("AI legality fuzz tests passed (500 random positions).");
+
+// No-trump suppresses declarations and belote at both detection and scoring layers.
+const noTrumpHand = [card("10","♣"),card("J","♣"),card("Q","♣"),card("K","♣"),card("A","♦"),card("7","♦"),card("8","♥"),card("9","♠")];
+assert.deepEqual(detectAnnouncements(noTrumpHand,c("no")),[]);
+const noTrumpWithForbiddenBonuses = scoreDeal({
+  tricks: makeTricks([0,1,0,1,0,1,0,1]), contract:c("no"), declaringTeam:0,
+  announcementPoints:[200,150], belotePoints:[20,20]
+});
+assert.deepEqual(noTrumpWithForbiddenBonuses.announcementPoints,[0,0]);
+assert.deepEqual(noTrumpWithForbiddenBonuses.belotePoints,[0,0]);
+assert.equal(noTrumpWithForbiddenBonuses.raw[0]+noTrumpWithForbiddenBonuses.raw[1],260);
+assert.equal(hasBelote([card("Q","♣"),card("K","♣")],c("no")),false);
+console.log("No-trump declaration and belote suppression tests passed.");
