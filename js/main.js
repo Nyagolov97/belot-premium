@@ -46,7 +46,7 @@ $('doneSettings').addEventListener('click',closeSettings);
 $('settingsOverlay').addEventListener('click',event=>{if(event.target===$('settingsOverlay'))closeSettings();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('settingsOverlay').classList.contains('hidden'))closeSettings();});
 function start(){
-  if(resultCountdownTimer){clearInterval(resultCountdownTimer);resultCountdownTimer=null;}
+  if(resultCountdownTimer){clearTimeout(resultCountdownTimer);resultCountdownTimer=null;}
   showGame();$("dealResultOverlay")?.classList.add("hidden");$("dealResultOverlay").innerHTML="";
   // The user cuts first; the player on the user's right deals. Each new dealer moves one seat right.
   const dealer=state?nextSeat(state.dealer):3;
@@ -278,10 +278,9 @@ function finish(){
   const finalWinner=gameWinner!==null;
   const winnerLabel=gameWinner===0?"НИЕ":"ВИЕ";
   const announcementRows=state.contract.mode==="no"?"":`${row("БЕЛОТИ",belote[0],belote[1])}${row("ОБЯВЯВАНЕ",announcement[0],announcement[1])}`;
-  resultPanel.innerHTML=`<div class="deal-result"><div class="result-heading"><small>BELOT PREMIUM</small><strong>${state.contract.label.toUpperCase()} (${state.declaringTeam===0?"НИЕ":"ВИЕ"})</strong><span>${result.contractMade?"ДОГОВОРЪТ Е ИЗПЪЛНЕН":"ДОГОВОРЪТ Е ВЪТРЕ"}${result.multiplier>1?` · ${result.multiplier}×`:""}</span></div><table class="result-table"><thead><tr><th></th><th>НИЕ</th><th>ВИЕ</th></tr></thead><tbody>${announcementRows}${row("ОТ РЪЦЕТЕ",handPoints[0],handPoints[1])}${row("СБОР",result.raw[0],result.raw[1])}${row("ИЗХОД",result.contractMade?(state.declaringTeam===0?"ИЗПЪЛНЕН":"ВЪТРЕ"):(state.declaringTeam===0?"ВЪТРЕ":"ИЗПЪЛНЕН"),result.contractMade?(state.declaringTeam===1?"ИЗПЪЛНЕН":"ВЪТРЕ"):(state.declaringTeam===1?"ВЪТРЕ":"ИЗПЪЛНЕН"))}${row("РЕЗУЛТАТ",result.points[0],result.points[1],"result-total")}</tbody></table><div class="result-running-total"><span>ОБЩО ЗА ПАРТИЯТА</span><strong>${state.scores[0]} : ${state.scores[1]}</strong></div>${finalWinner?`<div class="result-champion">Победител: ${winnerLabel} · ${settings.targetScore||151} точки</div>`:`<div class="result-next">Следващо раздаване след <b id="resultCountdown">4</b> сек.</div>`}<button id="next" class="result-next-button">${finalWinner?"Нова игра":"Продължи"}</button></div>`;
+  resultPanel.innerHTML=`<div class="deal-result"><div class="result-heading"><strong>${state.contract.label.toUpperCase()} (${state.declaringTeam===0?"НИЕ":"ВИЕ"})</strong><span>${result.contractMade?"ДОГОВОРЪТ Е ИЗПЪЛНЕН":"ДОГОВОРЪТ Е ВЪТРЕ"}${result.multiplier>1?` · ${result.multiplier}×`:""}</span></div><table class="result-table"><thead><tr><th></th><th>НИЕ</th><th>ВИЕ</th></tr></thead><tbody>${announcementRows}${row("ОТ РЪЦЕТЕ",handPoints[0],handPoints[1])}${row("СБОР",result.raw[0],result.raw[1])}${row("ИЗХОД",result.contractMade?(state.declaringTeam===0?"ИЗПЪЛНЕН":"ВЪТРЕ"):(state.declaringTeam===0?"ВЪТРЕ":"ИЗПЪЛНЕН"),result.contractMade?(state.declaringTeam===1?"ИЗПЪЛНЕН":"ВЪТРЕ"):(state.declaringTeam===1?"ВЪТРЕ":"ИЗПЪЛНЕН"))}${row("РЕЗУЛТАТ",result.points[0],result.points[1],"result-total")}</tbody></table></div>`;
   resultPanel.classList.remove("hidden");
-  let seconds=4;const nextButton=$("next");nextButton.onclick=()=>{if(resultCountdownTimer){clearInterval(resultCountdownTimer);resultCountdownTimer=null;}if(finalWinner){state=null;start();}else start();};
-  if(!finalWinner){resultCountdownTimer=setInterval(()=>{seconds--;const counter=$("resultCountdown");if(counter)counter.textContent=String(Math.max(0,seconds));if(seconds<=0){clearInterval(resultCountdownTimer);resultCountdownTimer=null;if(state?.phase==="finished")start();}},1000);}
+  resultCountdownTimer=setTimeout(()=>{resultCountdownTimer=null;if(state?.phase==="finished"){if(finalWinner){state=null;showHome();}else start();}},10000);
 }
 function addHistory(message){/* Подробната история на хода не се показва в интерфейса. */}
 function renderBiddingLog(){
