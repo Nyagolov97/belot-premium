@@ -1,6 +1,5 @@
-/* BELOT PREMIUM - score result overlay fix v2
-   Add this at the VERY END of css/main.css.
-   Resets all inherited dimensions/positioning from the older overlay rule. */
+/* BELOT PREMIUM v75 — end-of-deal score overlay positioning fix.
+   Loaded after main.css so these declarations override the legacy centered-card rule. */
 #dealResultOverlay.deal-result-overlay {
   position: absolute;
   inset: 0;
@@ -16,9 +15,11 @@
   place-items: center;
   padding: 12px;
 }
+
 #dealResultOverlay.deal-result-overlay.hidden {
-  display: none;
+  display: none !important;
 }
+
 #dealResultOverlay .deal-result {
   width: min(92%, 430px);
   max-width: 100%;
@@ -26,6 +27,7 @@
   box-sizing: border-box;
   margin: auto;
 }
+
 @media (max-width: 650px) {
   #dealResultOverlay .deal-result {
     width: min(94%, 390px);
