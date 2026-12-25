@@ -1,0 +1,7 @@
+/* BELOT PREMIUM hotfix: center the end-of-deal score sheet on mobile and desktop.
+   The original centered overlay rule used transform:translate(-50%,-50%).
+   The later full-inset overlay rule did not reset that transform, shifting the whole
+   overlay up and left by half its own size. */
+.deal-result-overlay {
+  transform: none;
+}
