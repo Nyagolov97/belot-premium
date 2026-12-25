@@ -83,4 +83,35 @@ for (const declaringTeam of [0, 1]) {
   }
 }
 
+/* Repeated contra/overcall cycles must continue to offer the current
+   declaring team its response; each accepted overcall resets the multiplier. */
+const firstCycle = resolveContraResponse(beginContraResponse(base, 1), "overcall", 0, {
+  contract: contract("spades"), forbidOvercall: false
+});
+assert.equal(firstCycle.accepted, true);
+assert.equal(firstCycle.state.bidder, 1);
+assert.equal(firstCycle.state.declaringTeam, 0);
+
+const secondContra = beginContraResponse(firstCycle.state, 1);
+assert.equal(secondContra.counterTurn, 2, "The declaring team must receive the next response.");
+assert.equal(secondContra.multiplier, 2);
+const secondCycle = resolveContraResponse(secondContra, "overcall", 2, {
+  contract: contract("no"), forbidOvercall: false
+});
+assert.equal(secondCycle.accepted, true);
+assert.equal(secondCycle.state.phase, "bidding");
+assert.equal(secondCycle.state.contract.id, "no");
+assert.equal(secondCycle.state.contractCaller, 2);
+assert.equal(secondCycle.state.declaringTeam, 0);
+assert.equal(secondCycle.state.multiplier, 1);
+assert.equal(secondCycle.state.bidder, 3);
+assert.equal(secondCycle.state.passes, 0);
+
+/* A player who did not receive the response turn cannot answer the contra. */
+const ownTeamResponse = resolveContraResponse(secondContra, "overcall", 1, {
+  contract: contract("all"), forbidOvercall: false
+});
+assert.equal(ownTeamResponse.accepted, false);
+assert.equal(ownTeamResponse.reason, "not-your-counter-turn");
+
 console.log("Auction/contra state-machine tests passed.");
