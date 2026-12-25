@@ -1,48 +1,77 @@
-# BELOT Premium — Prototype v0.4
+# BELOT PREMIUM
 
-Offline-first Bulgarian Belot prototype. Rules reference: https://belot.bg/belot/rules/
+Офлайн-first приложение за класически български белот срещу компютърни играчи. Проектът е в активна разработка и **не е сертифициран като напълно съответстващ на всички турнирни правила**.
 
-## Run locally
-Use a local static server (ES modules and service workers do not run reliably from `file://`). With Node installed, run `npx serve .` from this folder, or publish the folder to GitHub Pages.
+## Стартиране
 
-## Included in this increment
-- Premium-style main menu with Continue Game, New Game, Multiplayer and Settings entries.
-- Current game state is saved locally so Continue Game can restore the last saved deal.
-- Multiplayer is a clearly marked placeholder; online play is not implemented.
-- Match target is fixed at 151 points; the 101/301 choices have been removed.
-- Classic Bulgarian Belot remains the default ruleset. Optional rule toggles remain separate and off by default.
-- Sound/music preferences and AI difficulty selection remain in Settings.
-- Existing core rules and targeted unit tests retained.
+Приложението използва JavaScript ES modules и Service Worker. Стартирайте го през локален HTTP сървър, а не чрез отваряне на `index.html` с `file://`.
 
-## Not yet complete / not certified
-- The optional “Имам” and “Без Всичко коз при контра” settings are not yet connected to the gameplay rules.
-- Sound and music controls are preferences only; audio assets/playback are not implemented.
-- Difficulty selection is saved, but the AI strategy does not yet vary by difficulty.
-- Full announcement timing/integration, full contra/recontra bidding, carry-over scoring and all special rounding cases still need implementation and reference-based tests.
-- Multiplayer backend is not implemented.
-- UI has not been browser/device tested.
+С Node.js:
 
-This is a development prototype, not yet a complete or rules-certified Belot game.
+```bash
+npx serve .
+```
 
+Или с Python:
 
-## v0.5 — Refined main menu
-- Refined responsive premium home screen for mobile and desktop.
-- Continue Game is highlighted only when a valid saved game exists; otherwise New Game is highlighted.
-- Fixed match target remains 151 points.
-- Classic Belot.BG rules remain unchanged; optional house rules remain off by default.
-- Multiplayer remains a clearly marked future feature.
+```bash
+python -m http.server 8000
+```
 
+След това отворете `http://localhost:8000`.
 
-## v0.6 card integrity and legal selection
-- The deck is validated as exactly 32 unique card IDs (7, 8, 9, 10, J, Q, K, A in each of four suits).
-- The initial deal is validated as 5 cards per player with 12 remaining; the second deal produces 8 cards per player and validates all 32 identities.
-- Contract buttons remain visible, but contracts at or below the current bid are genuinely disabled.
-- During play, cards outside the legal move set are disabled for pointer and keyboard interaction, not merely dimmed.
-- The current rules engine determines legal moves: follow suit; trump/overtrump when required; in All-Trump follow suit and overtake when possible.
+## Основни възможности
 
+- Игра срещу компютърни играчи с тесте от 32 карти.
+- Начално раздаване на 5 карти на играч, наддаване и допълване до 8 карти.
+- Основни договори: ♣ Спатия, ♦ Каро, ♥ Купа, ♠ Пика, Без коз и Всичко коз.
+- Проверка на допустимите ходове според договора.
+- Контра и реконtra логика в аукциона.
+- Запазване на игровото състояние и настройки локално.
+- Настройки за допълнителните правила и трудност.
+- Responsive интерфейс и Service Worker за кеширане/offline зареждане.
 
-## Deal sequence update (v0.7)
-- Initial deal is split into two batches: 3 cards to each player, then 2 cards to each player.
-- Bidding starts only after all four players have five cards.
-- After bidding, the final 3 cards are dealt to each player.
-- Unit tests verify 3/5/8-card stages and uniqueness across the full 32-card deck.
+## Какво не е завършено
+
+- Мултиплейърът е само визуален placeholder; няма онлайн сървър или синхронизация между играчи.
+- Контролите за звук и музика са настройки, но аудио възпроизвеждането не е реализирано.
+- Изборът на трудност се запазва, но различните нива на AI стратегията не са напълно реализирани.
+- Пълното съответствие на всички варианти за обяви, закръгляване, пренасяне на точки и гранични случаи трябва да се потвърди с референтни тестове.
+- Проектът не е преминал цялостна сертификация на правилата или тестове на всички реални устройства.
+
+## Структура
+
+- `index.html` — интерфейсът и включването на основните ресурси.
+- `css/main.css` — основни стилове.
+- `css/score-overlay-fix.css` — корекция за позиционирането на прозореца с резултатите; зарежда се след основния CSS.
+- `js/main.js` — управление на играта и интерфейса.
+- `js/core/` — тесте и игрово състояние.
+- `js/rules/` — правила, наддаване и unit тестове.
+- `js/ai/` — логика на компютърните играчи и self-play тест.
+- `tests/app.spec.js` — браузърни тестове с Playwright.
+- `service-worker.js` и `manifest.json` — PWA/offline конфигурация.
+
+## Проверки
+
+Инсталиране на зависимостите:
+
+```bash
+npm install
+npx playwright install chromium
+```
+
+Само тестове на правилата:
+
+```bash
+npm run test:rules
+```
+
+Пълният набор, включително Playwright браузърните тестове:
+
+```bash
+npm test
+```
+
+GitHub Actions workflow `.github/workflows/verify.yml` изпълнява тестовете на правилата и браузърните тестове при push към `main`, push към `test/**`, pull request към `main` или ръчно стартиране.
+
+Правила за справка: https://belot.bg/belot/rules/
