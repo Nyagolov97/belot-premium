@@ -4,7 +4,9 @@ test.beforeEach(async ({ page }) => { await page.goto('/'); });
 
 async function getAppAsset(page, assetPath) {
   const isJs = assetPath.endsWith('.js');
-  const selector = isJs ? 'script[type="module"]' : 'link[rel="stylesheet"]';
+  const selector = isJs
+    ? 'script[type="module"]'
+    : `link[rel="stylesheet"][href*="${assetPath.split('/').pop()}"]`;
   const attribute = isJs ? 'src' : 'href';
   const assetUrl = await page.locator(selector).getAttribute(attribute);
   const url = new URL(assetUrl, page.url());
@@ -82,7 +84,7 @@ test('hand sorting groups suits and puts strongest card at the right of each sui
 
 test('game uses matching cache-busted script and stylesheet versions', async ({ page }) => {
   const scriptUrl = new URL(await page.locator('script[type="module"]').getAttribute('src'), page.url());
-  const styleUrl = new URL(await page.locator('link[rel="stylesheet"]').getAttribute('href'), page.url());
+  const styleUrl = new URL(await page.locator('link[rel="stylesheet"][href*="main.css"]').getAttribute('href'), page.url());
   expect(scriptUrl.pathname).toBe('/js/main.js');
   expect(styleUrl.pathname).toBe('/css/main.css');
   expect(scriptUrl.searchParams.get('v')).toBeTruthy();
@@ -155,7 +157,6 @@ test('restored mobile hand layout has no fan rotation and keeps readable cards',
   expect(css).toContain('.hand .card{width:clamp(40px,11.5vw,49px);height:72px');
   expect(css).not.toContain('.hand .card:nth-child(1){transform:rotate(-15deg)');
   expect(css).not.toContain('.hand .card:nth-child(5){transform:rotate(15deg)');
-  // Mobile card backs use the shared .back-hand .back rule, not a seat-top override.
   expect(css).toContain('.back-hand .back{width:14px;height:21px}');
 });
 
