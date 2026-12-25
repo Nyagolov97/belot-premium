@@ -1,17 +1,23 @@
-# Browser verification (GitHub Actions)
+# BELOT PREMIUM v6.1 — тестова версия
 
-This project includes a Playwright browser suite and a GitHub Actions workflow.
+## Локално стартиране
 
-## What is checked
+Извлечете целия архив и стартирайте локален статичен сървър от тази папка (не отваряйте `index.html` директно с `file://`, защото приложението използва ES modules и Service Worker).
 
-- The home screen loads and the main controls are enabled.
-- Settings open, save a changed value to local storage, and close.
-- Starting a new game opens the table and deals five cards to each player before bidding.
-- The main-menu button returns to the home screen.
-- Uncaught browser JavaScript errors fail the relevant tests.
+Пример с Python:
 
-## Enable the remote browser tests
+```bash
+python -m http.server 8000
+```
 
-Copy the contents of this project into the root of the `belot-premium` GitHub repository and commit/push them to `main`. The workflow at `.github/workflows/verify.yml` then installs Chromium on a GitHub-hosted runner and runs both the rules tests and the browser tests. The Playwright HTML report and failure traces are uploaded as workflow artifacts.
+Отворете `http://localhost:8000`.
 
-The GitHub connection available in this work session denied repository writes (HTTP 403), so the workflow could not be activated remotely from here. No repository files were changed by this session.
+## Автоматични проверки
+
+```bash
+npm run test:rules
+```
+
+Командата проверява правилата/точкуването, наддаването и контрата, възстановяването на прекъсната взятка, новото състояние за следващо раздаване, AI self-play и запазването на настройките.
+
+Браузърните Playwright тестове не са изпълнявани в този пакет.
