@@ -2,7 +2,7 @@ import {dealInitial,dealSecondBatch,dealRemaining,shuffle,createDeck,nextSeat} f
 import {CONTRACTS,legalCards,trickWinnerIndex,scoreDeal,sortHand,detectAnnouncements,resolveAnnouncements,hasBelote,trickPoints} from "./rules/rules.js";
 import {chooseCard,chooseBid,chooseCounter} from "./ai/bot.js";
 import {beginContraResponse,resolveContraResponse,shouldCloseAuction} from "./rules/auction.js";
-import {recoverInterruptedTrick} from "./core/game-state.js";
+import {recoverInterruptedTrick,getGameWinner,createNextDealState} from "./core/game-state.js";
 import {loadSettings,saveSettings} from "./settings.js";
 const $=id=>document.getElementById(id);
 const GAME_STORAGE_KEY = "belot-premium-current-game-v1";
@@ -52,7 +52,7 @@ function start(){
   const dealer=state?nextSeat(state.dealer):3;
   const cutter=(dealer+1)%4;
   const first=dealInitial(dealer),d=dealSecondBatch(first.hands,first.deck,dealer);
-  state={dealer,cutter,hands:d.hands,initialHands:d.hands.map(hand=>[...hand]),deck:d.deck,phase:"cutting",bidder:nextSeat(dealer),passes:0,contract:null,contractCaller:null,declaringTeam:null,multiplier:1,counterStage:null,counterTurn:null,trick:[],tricks:[],scores:state?.scores||[0,0],pending:state?.pending||[0,0],turn:nextSeat(dealer),round:(state?.round||0)+1,biddingHistory:[],announcements:[0,0],declaredAnnouncements:[[],[],[],[]],belote:[0,0],belotePlayers:[]};
+  state={...createNextDealState(state||{scores:[0,0],pending:[0,0],round:0},{...d},dealer,nextSeat(dealer)),cutter};
   render();if(state.cutter===0){$("cutControl")?.classList.remove("hidden");}else setTimeout(cutDeck,1000);
 }
 function cutDeck(){if(!state||state.phase!=="cutting")return;$("cutControl")?.classList.add("hidden");playActionSound("cut");const deck=$("deckVisual");deck?.classList.add("cutting");setTimeout(()=>{if(!state||state.phase!=="cutting")return;deck?.classList.remove("cutting");state.phase="bidding";render();animateDeal();if(state.bidder!==0)setTimeout(botBid,1200);},650);}
@@ -274,9 +274,11 @@ function finish(){
   const announcement=result.announcementPoints||[0,0],belote=result.belotePoints||[0,0];
   const side=(i)=>i===0?"НИЕ":"ВИЕ";
   const row=(label,a,b,extra="")=>`<tr class="${extra}"><th>${label}</th><td>${a}</td><td>${b}</td></tr>`;
-  const finalWinner=state.scores[0]>=151||state.scores[1]>=151;
-  const winnerLabel=state.scores[0]>=151?"НИЕ":"ВИЕ";
-  resultPanel.innerHTML=`<div class="deal-result"><div class="result-heading"><small>BELOT PREMIUM</small><strong>${state.contract.label.toUpperCase()} (${state.declaringTeam===0?"НИЕ":"ВИЕ"})</strong><span>${result.contractMade?"ДОГОВОРЪТ Е ИЗПЪЛНЕН":"ДОГОВОРЪТ Е ВЪТРЕ"}${result.multiplier>1?` · ${result.multiplier}×`:""}</span></div><table class="result-table"><thead><tr><th></th><th>НИЕ</th><th>ВИЕ</th></tr></thead><tbody>${row("БЕЛОТИ",belote[0],belote[1])}${row("ОБЯВЯВАНЕ",announcement[0],announcement[1])}${row("ОТ РЪЦЕТЕ",handPoints[0],handPoints[1])}${row("СБОР",result.raw[0],result.raw[1])}${row("ИЗХОД",result.contractMade?(state.declaringTeam===0?"ИЗПЪЛНЕН":"ВЪТРЕ"):(state.declaringTeam===0?"ВЪТРЕ":"ИЗПЪЛНЕН"),result.contractMade?(state.declaringTeam===1?"ИЗПЪЛНЕН":"ВЪТРЕ"):(state.declaringTeam===1?"ВЪТРЕ":"ИЗПЪЛНЕН"))}${row("РЕЗУЛТАТ",result.points[0],result.points[1],"result-total")}</tbody></table><div class="result-running-total"><span>ОБЩО ЗА ПАРТИЯТА</span><strong>${state.scores[0]} : ${state.scores[1]}</strong></div>${finalWinner?`<div class="result-champion">Победител: ${winnerLabel} · 151 точки</div>`:`<div class="result-next">Следващо раздаване след <b id="resultCountdown">4</b> сек.</div>`}<button id="next" class="result-next-button">${finalWinner?"Нова игра":"Продължи"}</button></div>`;
+  const gameWinner=getGameWinner(state.scores,settings.targetScore||151);
+  const finalWinner=gameWinner!==null;
+  const winnerLabel=gameWinner===0?"НИЕ":"ВИЕ";
+  const announcementRows=state.contract.mode==="no"?"":`${row("БЕЛОТИ",belote[0],belote[1])}${row("ОБЯВЯВАНЕ",announcement[0],announcement[1])}`;
+  resultPanel.innerHTML=`<div class="deal-result"><div class="result-heading"><small>BELOT PREMIUM</small><strong>${state.contract.label.toUpperCase()} (${state.declaringTeam===0?"НИЕ":"ВИЕ"})</strong><span>${result.contractMade?"ДОГОВОРЪТ Е ИЗПЪЛНЕН":"ДОГОВОРЪТ Е ВЪТРЕ"}${result.multiplier>1?` · ${result.multiplier}×`:""}</span></div><table class="result-table"><thead><tr><th></th><th>НИЕ</th><th>ВИЕ</th></tr></thead><tbody>${announcementRows}${row("ОТ РЪЦЕТЕ",handPoints[0],handPoints[1])}${row("СБОР",result.raw[0],result.raw[1])}${row("ИЗХОД",result.contractMade?(state.declaringTeam===0?"ИЗПЪЛНЕН":"ВЪТРЕ"):(state.declaringTeam===0?"ВЪТРЕ":"ИЗПЪЛНЕН"),result.contractMade?(state.declaringTeam===1?"ИЗПЪЛНЕН":"ВЪТРЕ"):(state.declaringTeam===1?"ВЪТРЕ":"ИЗПЪЛНЕН"))}${row("РЕЗУЛТАТ",result.points[0],result.points[1],"result-total")}</tbody></table><div class="result-running-total"><span>ОБЩО ЗА ПАРТИЯТА</span><strong>${state.scores[0]} : ${state.scores[1]}</strong></div>${finalWinner?`<div class="result-champion">Победител: ${winnerLabel} · ${settings.targetScore||151} точки</div>`:`<div class="result-next">Следващо раздаване след <b id="resultCountdown">4</b> сек.</div>`}<button id="next" class="result-next-button">${finalWinner?"Нова игра":"Продължи"}</button></div>`;
   resultPanel.classList.remove("hidden");
   let seconds=4;const nextButton=$("next");nextButton.onclick=()=>{if(resultCountdownTimer){clearInterval(resultCountdownTimer);resultCountdownTimer=null;}if(finalWinner){state=null;start();}else start();};
   if(!finalWinner){resultCountdownTimer=setInterval(()=>{seconds--;const counter=$("resultCountdown");if(counter)counter.textContent=String(Math.max(0,seconds));if(seconds<=0){clearInterval(resultCountdownTimer);resultCountdownTimer=null;if(state?.phase==="finished")start();}},1000);}
